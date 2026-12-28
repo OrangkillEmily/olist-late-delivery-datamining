@@ -1,0 +1,209 @@
+# ==============================================================================
+# CENTRAL CONFIGURATION — OLIST EARLY LATE-DELIVERY PREDICTION (VERIFIED SCHEMA)
+# Course: Data Mining  | Option 1 (Olist Main + VN E-Commerce Discussion)
+# ==============================================================================
+
+project:
+  name: "olist-late-delivery-datamining"
+  title: "Early Late-Delivery Prediction on Olist via Cost-Sensitive Classification"
+  course: "Data Mining  — Class 115"
+  version: "0.2.0"
+  random_state: 42
+
+paths:
+  raw_dir: "data/raw"
+  interim_dir: "data/interim"
+  processed_dir: "data/processed"
+  models_dir: "models"
+  logs_dir: "logs"
+  progress_dir: "progress_results"
+  reports_dir: "reports"
+  figures_dir: "reports/figures"
+  metrics_dir: "reports/metrics"
+  predictions_dir: "reports/predictions"
+  docs_dir: "docs"
+
+data:
+  csv_encoding: "utf-8-sig"  # Handles UTF-8 BOM in product_category_name_translation.csv
+  raw_files:
+    orders: "olist_orders_dataset.csv"
+    customers: "olist_customers_dataset.csv"
+    geolocation: "olist_geolocation_dataset.csv"
+    order_items: "olist_order_items_dataset.csv"
+    order_payments: "olist_order_payments_dataset.csv"
+    products: "olist_products_dataset.csv"
+    sellers: "olist_sellers_dataset.csv"
+    category_translation: "product_category_name_translation.csv"
+    reviews_excluded: "olist_order_reviews_dataset.csv"
+
+  # Verified exact columns for all 8 integrated tables (note original typos in products)
+  expected_schemas:
+    orders:
+      - "order_id"
+      - "customer_id"
+      - "order_status"
+      - "order_purchase_timestamp"
+      - "order_approved_at"
+      - "order_delivered_carrier_date"
+      - "order_delivered_customer_date"
+      - "order_estimated_delivery_date"
+    customers:
+      - "customer_id"
+      - "customer_unique_id"
+      - "customer_zip_code_prefix"
+      - "customer_city"
+      - "customer_state"
+    geolocation:
+      - "geolocation_zip_code_prefix"
+      - "geolocation_lat"
+      - "geolocation_lng"
+      - "geolocation_city"
+      - "geolocation_state"
+    order_items:
+      - "order_id"
+      - "order_item_id"
+      - "product_id"
+      - "seller_id"
+      - "shipping_limit_date"
+      - "price"
+      - "freight_value"
+    order_payments:
+      - "order_id"
+      - "payment_sequential"
+      - "payment_type"
+      - "payment_installments"
+      - "payment_value"
+    products:
+      - "product_id"
+      - "product_category_name"
+      - "product_name_lenght"
+      - "product_description_lenght"
+      - "product_photos_qty"
+      - "product_weight_g"
+      - "product_length_cm"
+      - "product_height_cm"
+      - "product_width_cm"
+    sellers:
+      - "seller_id"
+      - "seller_zip_code_prefix"
+      - "seller_city"
+      - "seller_state"
+    category_translation:
+      - "product_category_name"
+      - "product_category_name_english"
+
+  # Must be read with dtype=str to preserve leading zeros (5-char Brazilian zip prefixes)
+  zip_code_columns:
+    customers: "customer_zip_code_prefix"
+    geolocation: "geolocation_zip_code_prefix"
+    sellers: "seller_zip_code_prefix"
+
+  # 2 categories present in olist_products_dataset.csv but missing from translation table (13 products)
+  category_fallback_map:
+    pc_gamer: "pc_gamer"
+    portateis_cozinha_e_preparadores_de_alimentos: "kitchen_portables_and_food_preparers"
+
+  # Rough bounding box for Brazil to filter 29 extreme geolocation coordinate outliers
+  brazil_geo_bounds:
+    lat_min: -35.0
+    lat_max: 6.0
+    lng_min: -75.0
+    lng_max: -30.0
+
+  id_column: "order_id"
+  time_column: "order_purchase_timestamp"
+  prediction_anchor_column: "order_approved_at"
+  target_column: "is_late"
+  expected_valid_delivered_orders: 96470
+
+  # Strictly forbidden features (post-approval / target leakage)
+  forbidden_columns:
+    - "order_delivered_carrier_date"
+    - "order_delivered_customer_date"
+    - "actual_delivery_days"
+    - "delivery_delay_days"
+    - "review_id"
+    - "review_score"
+    - "review_comment_title"
+    - "review_comment_message"
+    - "review_creation_date"
+    - "review_answer_timestamp"
+
+  sample_size: 1000
+
+split:
+  strategy: "temporal_70_15_15"
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  # Exact cutoff dates will be locked after Phase 2 EDA (monthly delay inspection)
+  train_end_date: null
+  val_end_date: null
+  cv_n_splits: 5
+
+features:
+  top_categories: 20
+  winsorize_upper_quantile: 0.99
+  seller_smoothing_m: 10.0
+
+cost_matrix:
+  primary_fn_cost: 5.0
+  primary_fp_cost: 1.0
+  sensitivity_ratios:
+    - [3.0, 1.0]
+    - [5.0, 1.0]
+    - [10.0, 1.0]
+  threshold_grid:
+    start: 0.01
+    stop: 0.95
+    step: 0.01
+
+imbalance:
+  strategies:
+    - "default"
+    - "cost_weighted"
+    - "smotenc"
+  pos_weight: 5.0
+
+calibration:
+  method: "isotonic"   # Compare 'sigmoid' (Platt) vs 'isotonic' on Train OOF
+  train_fit_ratio: 0.85
+  ensemble: false      # Avoid weak early fold dragging down predictions
+
+models:
+  rule_baseline:
+    km_per_day_quantile: 0.90
+    min_promised_days_quantile: 0.10
+  decision_tree:
+    criterion: "gini"
+    max_depth: null
+    min_samples_leaf: 1
+    ccp_alpha: 0.0
+  naive_bayes:
+    var_smoothing: 1.0e-9
+  logistic_regression:
+    penalty: "l2"
+    C: 1.0
+    max_iter: 1000
+    solver: "lbfgs"
+  mlp:
+    hidden_dims: [128, 64]
+    dropout: 0.25
+    lr: 1.0e-3
+    weight_decay: 1.0e-4
+    batch_size: 256
+    max_epochs: 50
+    patience: 7
+  random_forest:
+    n_estimators: 300
+    max_depth: 14
+    min_samples_leaf: 10
+    max_features: "sqrt"
+    n_jobs: -1
+
+evaluation:
+  primary_metric: "pr_auc"
+  bootstrap_iterations: 10000
+  alpha: 0.01
+  multi_comparison_correction: "holm"
+  learning_curve_fractions: [0.1, 0.25, 0.5, 0.75, 1.0]
