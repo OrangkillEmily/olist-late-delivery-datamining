@@ -137,8 +137,8 @@ split:
   val_ratio: 0.15
   test_ratio: 0.15
   # Exact cutoff dates will be locked after Phase 2 EDA (monthly delay inspection)
-  train_end_date: null
-  val_end_date: null
+  train_end_date: "2018-04-15"
+  val_end_date: "2018-06-20"
   cv_n_splits: 5
 
 features:
