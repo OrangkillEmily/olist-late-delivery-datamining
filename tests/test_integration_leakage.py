@@ -86,18 +86,19 @@ def test_brazil_geo_bounds_filter_outliers() -> None:
     assert -24.0 < centroids.loc["01001", "lat"] < -23.0
 
 
-def test_category_fallback_map_applied() -> None:
+def test_category_fallback_map_applied_and_zero_weight_cleaned() -> None:
     products = pd.DataFrame({
-        "product_id": ["p1", "p2", "p3"],
+        "product_id": ["p1", "p2", "p3", "p4"],
         "product_category_name": [
             "pc_gamer",
             "portateis_cozinha_e_preparadores_de_alimentos",
             None,
+            "toys",
         ],
-        "product_weight_g": [100.0, 200.0, 300.0],
-        "product_length_cm": [10.0, 10.0, 10.0],
-        "product_height_cm": [10.0, 10.0, 10.0],
-        "product_width_cm": [10.0, 10.0, 10.0],
+        "product_weight_g": [100.0, 200.0, 300.0, 0.0],
+        "product_length_cm": [10.0, 10.0, 10.0, 10.0],
+        "product_height_cm": [10.0, 10.0, 10.0, 10.0],
+        "product_width_cm": [10.0, 10.0, 10.0, 10.0],
     })
     translation = pd.DataFrame({
         "product_category_name": ["cama_mesa_banho"],
@@ -108,11 +109,14 @@ def test_category_fallback_map_applied() -> None:
         "pc_gamer",
         "kitchen_portables_and_food_preparers",
         "unknown",
+        "toys",
     ]
+    assert pd.isna(out.loc[3, "product_weight_g"])
 
 
-def test_distance_mostly_present(master: pd.DataFrame) -> None:
+def test_distance_mostly_present_and_no_zero_weight(master: pd.DataFrame) -> None:
     assert master["distance_km"].isna().mean() < 0.02
+    assert (master["total_weight_g"].dropna() > 0).all()
 
 
 def test_no_forbidden_columns(master: pd.DataFrame) -> None:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pytest
+from imblearn.over_sampling import SMOTENC
 from sklearn.linear_model import LogisticRegression
 
 from src.features import (
@@ -15,7 +16,12 @@ from src.features import (
     seller_history,
 )
 from src.model.base import wrap_with_preprocessor
-from src.preprocess import build_preprocessor, make_pipeline
+from src.preprocess import (
+    DomainCleaner,
+    build_preprocessor,
+    get_make_pipeline_feature_names,
+    make_pipeline,
+)
 from src.utils import get_path, load_config
 
 cfg = load_config()
@@ -156,12 +162,57 @@ def test_build_preprocessor_handoff_contract_with_phase0_wrapper(splits: list[pd
     assert not np.isnan(probs).any()
 
     matrix = pipe.named_steps["preprocessor"].transform(val[FEATURES])
-    assert len(matrix) == len(val) and not np.isnan(matrix).any()
+    assert len(matrix) == len(val) and not np.isnan(np.asarray(matrix)).any()
     assert len(pipe.named_steps["preprocessor"].get_feature_names_out()) == matrix.shape[1]
 
 
+def test_wrap_with_preprocessor_rejects_smotenc_after_onehot() -> None:
+    pre = build_preprocessor(NUMERIC_FEATURES + BINARY_FEATURES, CATEGORICAL_FEATURES, cfg)
+    with pytest.raises(ValueError, match="SMOTENC"):
+        wrap_with_preprocessor(
+            pre,
+            LogisticRegression(max_iter=1000),
+            sampler=SMOTENC(categorical_features=[0], random_state=42),
+        )
+
+
+def test_domain_cleaner_recomputes_derived_ratios_after_imputation(splits: list[pd.DataFrame]) -> None:
+    train, _, _ = splits
+    sample = train.head(500)[FEATURES].copy()
+    cleaner = DomainCleaner(
+        numeric_cols=NUMERIC_FEATURES,
+        categorical_cols=CATEGORICAL_FEATURES,
+        binary_cols=BINARY_FEATURES,
+        top_categories=cfg["features"]["top_categories"],
+    ).fit(sample)
+
+    probe = sample.iloc[:3].copy().reset_index(drop=True)
+    probe.loc[0, ["distance_km", "km_per_promised_day", "freight_per_km"]] = np.nan
+    probe.loc[0, "distance_missing"] = 0
+    probe.loc[1, ["total_weight_g", "density"]] = [0.0, 0.0]
+
+    cleaned = cleaner.transform(probe)
+    assert cleaned.loc[0, "distance_missing"] == 1
+    assert np.isclose(
+        cleaned.loc[0, "km_per_promised_day"],
+        cleaned.loc[0, "distance_km"] / max(cleaned.loc[0, "promised_days"], 1.0),
+    )
+    assert np.isclose(
+        cleaned.loc[0, "freight_per_km"],
+        cleaned.loc[0, "total_freight"] / max(cleaned.loc[0, "distance_km"], 1.0),
+    )
+    assert cleaned.loc[1, "weight_missing"] == 1
+    assert cleaned.loc[1, "total_weight_g"] > 0
+    assert np.isclose(
+        cleaned.loc[1, "density"],
+        cleaned.loc[1, "total_weight_g"] / cleaned.loc[1, "volume_cm3"],
+    )
+
+
 @pytest.mark.parametrize("use_smote", [False, True])
-def test_make_pipeline_fits_train_only_and_keeps_rows(splits: list[pd.DataFrame], use_smote: bool) -> None:
+def test_make_pipeline_fits_train_only_keeps_rows_and_readable_names(
+    splits: list[pd.DataFrame], use_smote: bool
+) -> None:
     train, val, _ = splits
     sample = train.sample(4000, random_state=42)
     pipe = make_pipeline(LogisticRegression(max_iter=1000), use_smote=use_smote, cfg=cfg)
@@ -171,4 +222,11 @@ def test_make_pipeline_fits_train_only_and_keeps_rows(splits: list[pd.DataFrame]
     probs = pipe.predict_proba(unseen[FEATURES])
     assert probs.shape == (50, 2)
     matrix = pipe[:-1].transform(val[FEATURES])
-    assert len(matrix) == len(val) and not np.isnan(matrix).any()
+    assert len(matrix) == len(val) and not np.isnan(matrix.to_numpy()).any()
+
+    names = get_make_pipeline_feature_names(pipe)
+    assert len(names) == matrix.shape[1]
+    assert "distance_km" in names
+    assert "seller_past_late_rate" in names
+    assert any(n.startswith("product_category_") for n in names)
+    assert not any(n.startswith(("oh__x", "remainder__")) for n in names)

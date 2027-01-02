@@ -1,6 +1,8 @@
 """Phase 3b: Train-only preprocessing pipeline and SMOTENC support.
 
-Contract (Handoff 1):
+Standard Phase 4-5 entrypoint:
+    make_pipeline(model=estimator, use_smote=(strategy == "smotenc"), cfg=cfg) -> imblearn.Pipeline.
+Handoff 1 contract:
     build_preprocessor(numeric_cols, categorical_cols, cfg) -> unfitted sklearn Pipeline.
 """
 
@@ -15,9 +17,9 @@ from imblearn.pipeline import Pipeline as ImbPipeline
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, OrdinalEncoder, StandardScaler
+from sklearn.preprocessing import FunctionTransformer, OneHotEncoder, StandardScaler
 
-from src.features import BINARY_FEATURES, CATEGORICAL_FEATURES, FEATURES, NUMERIC_FEATURES
+from src.features import BINARY_FEATURES, CATEGORICAL_FEATURES, NUMERIC_FEATURES
 from src.utils import load_config
 
 LOG_FEATURES = {
@@ -34,18 +36,10 @@ LOG_FEATURES = {
     "freight_per_km",
 }
 FREQUENCY_FEATURES = {"seller_state", "customer_state"}
-IMPUTE_NUMERIC = {
-    "total_weight_g",
-    "volume_cm3",
-    "density",
-    "distance_km",
-    "km_per_promised_day",
-    "freight_per_km",
-}
 
 
 class DomainCleaner(BaseEstimator, TransformerMixin):
-    """Train-only cleaner: category/corridor imputation + missing flag, top-N grouping, state frequency encoding."""
+    """Train-only cleaner: corridor/category imputation, consistent derived recomputation, top-N & state freq."""
 
     def __init__(
         self,
@@ -66,9 +60,11 @@ class DomainCleaner(BaseEstimator, TransformerMixin):
         Why: Prevents Val/Test leakage in missingness handling and high-cardinality encoding.
         Input: X (pd.DataFrame), y (optional target).
         Output: fitted DomainCleaner instance.
-        How: Aggregates Train medians globally, by product_category, and by state corridor for distance_km.
+        How: Masks total_weight_g <= 0 as NaN, then aggregates Train medians globally, by category, and by state corridor.
         """
         df = X.copy()
+        if "total_weight_g" in df.columns:
+            df["total_weight_g"] = df["total_weight_g"].where(df["total_weight_g"] > 0)
         self.impute_cols_ = [c for c in self.numeric_cols if c in df.columns]
         self.medians_ = df[self.impute_cols_].median()
 
@@ -97,7 +93,9 @@ class DomainCleaner(BaseEstimator, TransformerMixin):
         else:
             self.corridor_distance_medians_ = {}
 
-        self.freq_cols_ = [c for c in self.categorical_cols if c in FREQUENCY_FEATURES and c in df.columns]
+        self.freq_cols_ = [
+            c for c in self.categorical_cols if c in FREQUENCY_FEATURES and c in df.columns
+        ]
         self.frequencies_ = {
             col: df[col].value_counts(normalize=True).to_dict() for col in self.freq_cols_
         }
@@ -119,21 +117,35 @@ class DomainCleaner(BaseEstimator, TransformerMixin):
         return self
 
     def transform(self, X: pd.DataFrame) -> pd.DataFrame:
-        """Apply learned imputation, category grouping, and state frequency encoding.
+        """Impute missing values, recompute derived interaction ratios, and encode states/categories.
 
-        What: Transforms raw feature DataFrame into imputed, encoded DataFrame without NaNs in numerics.
-        Why: Ensures consistent clean inputs for downstream scaling and OneHot encoding.
+        What: Cleans raw features into a consistent DataFrame free of numeric NaNs and physical contradictions.
+        Why: Ensures imputed distance/weight rows have matching km_per_promised_day, freight_per_km, and density.
         Input: X (pd.DataFrame).
         Output: pd.DataFrame with columns self.output_cols_.
-        How: Fills corridor/category/global medians, groups rare categories into 'other', maps state frequencies.
+        How: Masks total_weight_g <= 0, fills corridor/category/global medians, then recomputes derived ratios.
         """
         df = X.copy()
+        if "total_weight_g" in df.columns:
+            df["total_weight_g"] = df["total_weight_g"].where(df["total_weight_g"] > 0)
+
+        missing_dist = (
+            df["distance_km"].isna()
+            if "distance_km" in df.columns
+            else pd.Series(False, index=df.index)
+        )
+        missing_weight_or_vol = (
+            (df["total_weight_g"].isna() | df["volume_cm3"].isna())
+            if ("total_weight_g" in df.columns and "volume_cm3" in df.columns)
+            else pd.Series(False, index=df.index)
+        )
+
         if self.add_weight_flag_:
             df["weight_missing"] = df["total_weight_g"].isna().astype("int8")
         if self.add_distance_flag_:
-            df["distance_missing"] = df["distance_km"].isna().astype("int8")
+            df["distance_missing"] = missing_dist.astype("int8")
 
-        if self.has_corridor_ and df["distance_km"].isna().any():
+        if self.has_corridor_ and missing_dist.any():
             corridor_vals = pd.Series(
                 [
                     self.corridor_distance_medians_.get((s, c), np.nan)
@@ -144,7 +156,40 @@ class DomainCleaner(BaseEstimator, TransformerMixin):
             )
             df["distance_km"] = df["distance_km"].fillna(corridor_vals)
 
-        for col in self.impute_cols_:
+        primary_cols = [c for c in self.impute_cols_ if c not in {"km_per_promised_day", "freight_per_km", "density"}]
+        derived_cols = [c for c in ("km_per_promised_day", "freight_per_km", "density") if c in self.impute_cols_]
+
+        for col in primary_cols:
+            if df[col].isna().any():
+                if self.has_category_ and col in self.category_medians_.columns:
+                    by_cat = df["product_category"].map(self.category_medians_[col])
+                    df[col] = df[col].fillna(by_cat)
+                df[col] = df[col].fillna(self.medians_[col])
+
+        # Recompute derived interaction features so imputed rows stay physically consistent
+        if "km_per_promised_day" in derived_cols and "distance_km" in df.columns and "promised_days" in df.columns:
+            mask = missing_dist | df["km_per_promised_day"].isna()
+            if mask.any():
+                df.loc[mask, "km_per_promised_day"] = (
+                    df.loc[mask, "distance_km"] / df.loc[mask, "promised_days"].clip(lower=1)
+                )
+
+        if "freight_per_km" in derived_cols and "distance_km" in df.columns and "total_freight" in df.columns:
+            mask = missing_dist | df["freight_per_km"].isna()
+            if mask.any():
+                df.loc[mask, "freight_per_km"] = (
+                    df.loc[mask, "total_freight"] / df.loc[mask, "distance_km"].clip(lower=1)
+                )
+
+        if "density" in derived_cols and "total_weight_g" in df.columns and "volume_cm3" in df.columns:
+            mask = missing_weight_or_vol | df["density"].isna()
+            if mask.any():
+                valid_vol = df.loc[mask, "volume_cm3"].where(df.loc[mask, "volume_cm3"] > 0)
+                df.loc[mask, "density"] = (
+                    df.loc[mask, "total_weight_g"] / valid_vol
+                ).fillna(self.medians_.get("density", np.nan))
+
+        for col in derived_cols:
             if df[col].isna().any():
                 if self.has_category_ and col in self.category_medians_.columns:
                     by_cat = df["product_category"].map(self.category_medians_[col])
@@ -166,6 +211,8 @@ class DomainCleaner(BaseEstimator, TransformerMixin):
 
         for col in self.binary_cols:
             df[col] = df[col].fillna(0).astype("int8")
+        if "distance_missing" in self.binary_cols:
+            df.loc[missing_dist, "distance_missing"] = 1
 
         return df[self.output_cols_]
 
@@ -185,29 +232,36 @@ class Winsorizer(BaseEstimator, TransformerMixin):
 
         What: Calculates nanquantile at self.quantile along axis 0.
         Why: Prevents extreme shipping weights/prices from distorting StandardScaler and linear/MLP models.
-        Input: X (array-like), y (ignored).
+        Input: X (array-like or DataFrame), y (ignored).
         Output: fitted Winsorizer.
-        How: Calls np.nanquantile on float-cast X.
+        How: Calls np.nanquantile on float-cast X and records feature_names_in_ when given a DataFrame.
         """
+        if hasattr(X, "columns"):
+            self.feature_names_in_ = np.asarray(X.columns, dtype=object)
         self.upper_ = np.nanquantile(np.asarray(X, dtype=float), self.quantile, axis=0)
         return self
 
-    def transform(self, X: Any) -> np.ndarray:
-        """Clip values above learned Train upper quantiles.
+    def transform(self, X: Any) -> Any:
+        """Clip values above learned Train upper quantiles while preserving DataFrame schema if given.
 
         What: Caps feature values elementwise at self.upper_.
         Why: Ensures identical Winsorization bounds across Train, Val, and Test.
-        Input: X (array-like).
-        Output: np.ndarray clipped at self.upper_.
-        How: Applies np.minimum(X, self.upper_).
+        Input: X (array-like or DataFrame).
+        Output: Clipped DataFrame (if X is DataFrame) or np.ndarray.
+        How: Applies np.minimum(X, self.upper_) and rewraps DataFrame columns/index when applicable.
         """
-        return np.minimum(np.asarray(X, dtype=float), self.upper_)
+        arr = np.minimum(np.asarray(X, dtype=float), self.upper_)
+        if isinstance(X, pd.DataFrame):
+            return pd.DataFrame(arr, index=X.index, columns=X.columns)
+        return arr
 
     def get_feature_names_out(self, input_features: Any = None) -> np.ndarray:
         """Preserve input feature names for sklearn get_feature_names_out()."""
-        if input_features is None:
-            return np.asarray([f"x{i}" for i in range(len(self.upper_))], dtype=object)
-        return np.asarray(input_features, dtype=object)
+        if input_features is not None:
+            return np.asarray(input_features, dtype=object)
+        if hasattr(self, "feature_names_in_"):
+            return self.feature_names_in_
+        return np.asarray([f"x{i}" for i in range(len(self.upper_))], dtype=object)
 
 
 def _split_feature_roles(
@@ -241,7 +295,7 @@ def _numeric_subpipeline(quantile: float, log: bool) -> Pipeline:
     if log:
         steps.append(("log", FunctionTransformer(np.log1p, feature_names_out="one-to-one")))
     steps.append(("scale", StandardScaler()))
-    return Pipeline(steps)
+    return Pipeline(steps).set_output(transform="pandas")
 
 
 def build_preprocessor(
@@ -252,9 +306,9 @@ def build_preprocessor(
     """Build an unfitted Train-only preprocessing Pipeline (Handoff 1 contract).
 
     What: Constructs DomainCleaner + ColumnTransformer (Winsorize, log1p, StandardScaler, OneHot).
-    Why: Provides a single reusable, leakage-free preprocessor for Phase 4–8 models and SHAP.
+    Why: Provides a reusable, leakage-free preprocessor with preserved column names for non-SMOTE models.
     Input: numeric_cols (sequence of str), categorical_cols (sequence of str), optional cfg (dict).
-    Output: Unfitted sklearn.pipeline.Pipeline ready for wrap_with_preprocessor() or direct fit().
+    Output: Unfitted sklearn.pipeline.Pipeline (note: do not pair with SMOTENC; use make_pipeline instead).
     How: Separates skewed-log, plain-numeric, frequency-encoded states, binary flags, and one-hot columns.
     """
     cfg = cfg or load_config()
@@ -294,12 +348,10 @@ def build_preprocessor(
         binary_cols=bin_cols,
         top_categories=top_k,
     )
-    return Pipeline(
-        [
-            ("clean", cleaner),
-            ("columns", ColumnTransformer(transformers, remainder="drop", verbose_feature_names_out=False)),
-        ]
-    )
+    columns = ColumnTransformer(
+        transformers, remainder="drop", verbose_feature_names_out=False
+    ).set_output(transform="pandas")
+    return Pipeline([("clean", cleaner), ("columns", columns)])
 
 
 def make_pipeline(
@@ -309,13 +361,13 @@ def make_pipeline(
     categorical_cols: Sequence[str] | None = None,
     cfg: Dict[str, Any] | None = None,
 ) -> ImbPipeline:
-    """Build an imblearn.Pipeline with optional SMOTENC positioned strictly before OneHotEncoder.
+    """Build unified Phase 4-5 imblearn.Pipeline with optional SMOTENC and preserved feature names.
 
-    What: Wraps DomainCleaner, numeric/frequency scaling, optional SMOTENC, OneHotEncoder, and optional estimator.
-    Why: Ensures SMOTENC oversampling preserves discrete categorical columns and runs strictly on Train folds.
+    What: Wraps DomainCleaner, numeric/frequency scaling, optional SMOTENC, OneHotEncoder, and estimator.
+    Why: Serves all 3 strategies (default, cost_weighted, smotenc) while keeping readable feature names for SHAP.
     Input: model (optional estimator), use_smote (bool), numeric_cols, categorical_cols, cfg.
-    Output: Unfitted imblearn.pipeline.Pipeline.
-    How: Applies OrdinalEncoder before SMOTENC so categorical indices stay discrete, then OneHotEncodes them.
+    Output: Unfitted imblearn.pipeline.Pipeline preserving DataFrame feature names across transforms.
+    How: Uses set_output(transform='pandas') so SMOTENC receives named discrete columns before OneHotEncoder.
     """
     cfg = cfg or load_config()
     feat_cfg = cfg["features"]
@@ -350,41 +402,48 @@ def make_pipeline(
     if flag_cols:
         transformers.append(("flag", "passthrough", flag_cols))
     if onehot_cols:
-        transformers.append(
-            (
-                "cat",
-                OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1),
-                onehot_cols,
-            )
-        )
+        transformers.append(("cat", "passthrough", onehot_cols))
 
-    n_continuous = len(log_cols) + len(plain_cols) + len(freq_cols)
-    cat_start = n_continuous + len(flag_cols)
-    cat_idx = list(range(cat_start, cat_start + len(onehot_cols)))
-    smote_cat_idx = list(range(n_continuous, cat_start)) + cat_idx
-
+    smote_cat_cols = flag_cols + onehot_cols
     cleaner = DomainCleaner(
         numeric_cols=num_only,
         categorical_cols=cat_only,
         binary_cols=bin_cols,
         top_categories=top_k,
     )
+    columns = ColumnTransformer(
+        transformers, remainder="drop", verbose_feature_names_out=False
+    ).set_output(transform="pandas")
+
     steps: list[tuple[str, Any]] = [
         ("clean", cleaner),
-        ("columns", ColumnTransformer(transformers, remainder="drop")),
+        ("columns", columns),
     ]
-    if use_smote and smote_cat_idx:
-        steps.append(("smote", SMOTENC(categorical_features=smote_cat_idx, random_state=seed)))
-    if cat_idx:
-        steps.append(
-            (
-                "onehot",
-                ColumnTransformer(
-                    [("oh", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat_idx)],
-                    remainder="passthrough",
-                ),
-            )
-        )
+    if use_smote and smote_cat_cols:
+        steps.append(("smote", SMOTENC(categorical_features=smote_cat_cols, random_state=seed)))
+    if onehot_cols:
+        onehot = ColumnTransformer(
+            [("oh", OneHotEncoder(handle_unknown="ignore", sparse_output=False), onehot_cols)],
+            remainder="passthrough",
+            verbose_feature_names_out=False,
+        ).set_output(transform="pandas")
+        steps.append(("onehot", onehot))
     if model is not None:
         steps.append(("model", model))
     return ImbPipeline(steps)
+
+
+def get_make_pipeline_feature_names(fitted_pipe: Pipeline | ImbPipeline) -> list[str]:
+    """Extract clean human-readable feature names from a fitted preprocessing/model pipeline.
+
+    What: Returns exact transformed column names (e.g. 'distance_km', 'product_category_bed_bath_table').
+    Why: Supplies readable labels for Phase 7 SHAP plots and Logistic Regression coefficient inspection.
+    Input: fitted_pipe (fitted Pipeline or ImbPipeline built by make_pipeline or build_preprocessor).
+    Output: list[str] of transformed feature names matching transform() output width.
+    How: Calls get_feature_names_out() on the final preprocessing transformer step before any estimator.
+    """
+    if "onehot" in fitted_pipe.named_steps:
+        return list(fitted_pipe.named_steps["onehot"].get_feature_names_out())
+    if "columns" in fitted_pipe.named_steps:
+        return list(fitted_pipe.named_steps["columns"].get_feature_names_out())
+    return list(fitted_pipe[:-1].get_feature_names_out())

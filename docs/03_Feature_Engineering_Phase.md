@@ -24,3 +24,7 @@ Tại thời điểm duyệt $T_0$ của đơn hiện tại, với từng nhà b
   - Cột meta: `order_id`, `main_seller_id`, `prediction_time`, **`is_late`**.
   - 31 cột đặc trưng trong `FEATURES`, 0 cột cấm, tách chặt theo thời gian (`train.max < val.min` và `val.max < test.min`).
 - `data/processed/seller_latest_stats.parquet`: trạng thái cuối tập dữ liệu theo từng `seller_id` (chỉ dùng cho Demo Streamlit ở Phase 8).
+
+## Xử lý giá trị phi logic từ kiểm toán Phase 2
+- **4 sản phẩm `product_weight_g == 0` (ảnh hưởng 6 đơn ở Test):** Trong `src/data_integration.py` (`translate_products`) và phòng thủ thêm trong `DomainCleaner`, các giá trị `product_weight_g <= 0` được chuyển về `NaN` (thay vì giữ `0` gây `density == 0`) để Imputer Train-only điền theo trung vị `product_category`, bật cờ `weight_missing = 1` và tính lại `density = total_weight_g / volume_cm3`.
+

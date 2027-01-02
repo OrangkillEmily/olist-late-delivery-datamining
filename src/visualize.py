@@ -83,10 +83,10 @@ def monthly_trend(
     top.set_title(f"Monthly Late Rate & Order Volume by Approval Month (months >= {min_orders} orders)")
     top.grid(axis="y", linestyle=":", alpha=0.5)
 
-    for month, label, dy in [
-        ("2017-11", "Black Friday\n(2017-11)", 12),
-        ("2018-03", "Peak Late Rate\n(2018-03)", 12),
-        ("2018-05", "Truckers' Strike\n(2018-05)", 14),
+    for month, label, dx, dy in [
+        ("2017-11", "Black Friday\n(2017-11)", 0, 12),
+        ("2018-03", "Peak Late Rate\n(2018-03)", -18, 12),
+        ("2018-05", "Truckers' Strike\n(2018-05)", 0, 14),
     ]:
         hit = m.index[m["month"] == month]
         if len(hit):
@@ -94,7 +94,7 @@ def monthly_trend(
             top.annotate(
                 label,
                 (i, m["late_rate"].iloc[i] * 100.0),
-                xytext=(0, dy),
+                xytext=(dx, dy),
                 textcoords="offset points",
                 ha="center",
                 fontsize=8.5,

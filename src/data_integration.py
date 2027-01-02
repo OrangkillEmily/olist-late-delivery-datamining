@@ -139,13 +139,13 @@ def translate_products(
     translation: pd.DataFrame,
     fallback_map: Dict[str, str] | None = None,
 ) -> pd.DataFrame:
-    """Translate product categories to English and compute item volume in cm3.
+    """Translate product categories to English, clean zero weights, and compute volume in cm3.
 
-    What: Joins category translations, applies config fallback mapping, and computes volume_cm3.
-    Why: Resolves missing English names for pc_gamer and portateis_cozinha_e_preparadores_de_alimentos.
+    What: Joins category translations, maps fallback names, converts non-positive weights to NaN, and computes volume_cm3.
+    Why: Resolves untranslated categories and prevents illogical product_weight_g == 0 from creating density == 0.
     Input: products (DataFrame), translation (DataFrame), optional fallback_map (dict).
     Output: pd.DataFrame with ['product_id', 'category', 'product_weight_g', 'volume_cm3'].
-    How: Left-joins translation, maps fallback_map, fills remaining nulls with 'unknown'.
+    How: Left-joins translation, applies fallback_map, masks product_weight_g <= 0 as NaN, computes L*H*W.
     """
     prod = products.merge(translation, on="product_category_name", how="left")
     fb = fallback_map or {}
@@ -156,6 +156,7 @@ def translate_products(
         .fillna(prod["product_category_name"])
         .fillna("unknown")
     )
+    prod["product_weight_g"] = prod["product_weight_g"].where(prod["product_weight_g"] > 0)
     prod["volume_cm3"] = (
         prod["product_length_cm"] * prod["product_height_cm"] * prod["product_width_cm"]
     )
