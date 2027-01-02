@@ -15,7 +15,7 @@ Chạy: `python -m src.eda` (sau Phase 1).
 ## Tóm tắt kiểm toán dữ liệu bẩn (`eda_data_quality_audit.csv`)
 - `geolocation`: 29 điểm ngoài khung Brazil (`lat [-35, 6]`, `lng [-75, -30]`) và 261.831 dòng trùng lặp chính xác.
 - `customers` / `sellers`: 279 mã zip khách hàng và 7 mã zip nhà bán không có trong bảng `geolocation` → tạo 477 đơn thiếu `distance_km` (0,4945%) trong `master_orders`.
-- `products`: 610 sản phẩm thiếu danh mục/kích thước văn bản, 2 sản phẩm thiếu khối lượng/kích thước vật lý (16 đơn trong `master_orders`), 4 sản phẩm có `product_weight_g == 0`.
+- `products`: 610 sản phẩm thiếu danh mục/kích thước văn bản, 2 sản phẩm thiếu khối lượng/kích thước vật lý (16 đơn thiếu `total_volume_cm3` trong `master_orders`), 4 sản phẩm có `product_weight_g == 0` (ảnh hưởng 6 đơn, đã được quy về `NaN` ở Phase 1 → tổng 22 đơn thiếu `total_weight_g` trong `master_orders`, khớp với `eda_data_quality_audit.csv`).
 - Bất thường thời gian/giá trị: 1.350 đơn có `delivered_carrier < approved`, 23 đơn có `delivered_customer < delivered_carrier`, 114 đơn có `shipping_limit_days < 0`, 6 đơn có `estimated_days <= 0`. Các bản ghi này được giữ nguyên trong dữ liệu lịch sử (kèm kiểm toán minh bạch) để không làm méo phân phối thực tế.
 
 ## Phát hiện chính từ EDA (tính trên Train / toàn cục không nhìn trộm Val–Test)
