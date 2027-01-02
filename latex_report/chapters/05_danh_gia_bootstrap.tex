@@ -1,0 +1,86 @@
+\chapter{TỐI ƯU CHI PHÍ, ĐÁNH GIÁ TẬP TEST VÀ KIỂM ĐỊNH PAIRED BOOTSTRAP}
+\chaptermark{Tối ưu chi phí, Test và Bootstrap}
+
+\section{Chọn Champion trên Validation và tối ưu ngưỡng nhạy chi phí (RQ3)}
+Trên tập Validation (\ValValOrders{} đơn, \ValValLate{} đơn trễ, mốc không can thiệp \ValValNoActionCost{} điểm), nhóm đối chứng toàn bộ \ValNValCandidates{} ứng viên (bao gồm bản gốc, bản hiệu chỉnh OOF 85/15 và bản hiệu chỉnh 5-Fold OOF Platt/Isotonic của cả 5 họ mô hình) thông qua quét ngưỡng $t \in [0{,}01; 0{,}95]$ bước $0{,}01$. Mô hình vô địch duy nhất được chọn theo tiêu chí tối thiểu hóa chi phí là \textbf{MLP (Default, 5-Fold OOF Platt Sigmoid)}, đạt \textbf{Val Total Cost = \ValChampValCost{} điểm} tại ngưỡng tối ưu \textbf{$t^* = \ValTStar$}, kèm độ hiệu chỉnh xuất sắc ($\text{Val Brier} = \ValChampValBrier$, $\text{Val ECE} = \ValChampValEce$). Mô hình được đóng gói hoàn chỉnh thành bộ đường ống offline \texttt{models/champion\_calibrated\_pipeline.joblib} với dung lượng chỉ \textbf{\ValArtifactKb{}~KB} và vượt qua bài kiểm tra tái nạp khớp sai số $< 10^{-6}$.
+
+\begin{table}[H]
+  \centering
+  \caption{Khảo sát độ nhạy ma trận chi phí trên tập Validation ($3:1$, $5:1$, $10:1$) đối chiếu với ngưỡng Bayes lý thuyết.}
+  \label{tab:cost_sens}
+  \resizebox{\textwidth}{!}{\input{generated/tables/tab_cost_sensitivity.tex}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../reports/figures/evaluation/03_cost_vs_threshold_val.png}
+  \caption{Đường cong tổng chi phí theo ngưỡng trên tập Validation ($5:1$, chọn $t^* = \ValTStar$) và so sánh độ nhạy ở ba tỷ lệ phạt $3:1$, $5:1$ và $10:1$.}
+  \label{fig:eval_cost}
+\end{figure}
+
+Bảng~\ref{tab:cost_sens} và Hình~\ref{fig:eval_cost} xác nhận hai kết quả có giá trị thực tiễn cao: thứ nhất, ngưỡng thực nghiệm $t^*$ luôn lớn hơn ngưỡng Bayes lý thuyết khoảng $+0{,}043\text{ đến }+0{,}060$ một cách nhất quán ở cả ba tỷ lệ do sự dịch chuyển tỷ lệ trễ từ Train (\ValTrainLatePct\%) xuống Val (\ValValLatePct\%); thứ hai, khi mức phạt bỏ sót tăng lên $10:1$ (tương ứng nhóm khách hàng VIP hoặc hàng giá trị cao), chỉ cần dịch chuyển ngưỡng xuống $t^* = \ValSensOneZeroOneT$ mà không cần huấn luyện lại đã giúp tiết kiệm ngay \textbf{\ValSensOneZeroOneSav\%} tổng chi phí so với không can thiệp. Đường cong học theo thời gian từ 10\% đến 100\% tập Train (Hình~\ref{fig:eval_lc}) đồng thời cho thấy Val PR-AUC và Val ROC-AUC cải thiện đều đặn khi tăng quy mô lịch sử, không xuất hiện dấu hiệu bão hòa sớm hay phương sai quá lớn.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../reports/figures/evaluation/04_learning_curve.png}
+  \caption{Đường cong học (Learning Curve) của Champion từ 10\% đến 100\% tập Train đánh giá trên Validation.}
+  \label{fig:eval_lc}
+\end{figure}
+
+\section{Đánh giá khóa trên tập Test mở đúng 1 lần và kiểm định Paired Bootstrap}
+Sau khi đóng băng hoàn toàn kiến trúc, trọng số và ngưỡng $t^* = \ValTStar$ từ Validation, tập kiểm thử độc lập (\ValTestOrders{} đơn, \ValTestLate{} đơn trễ = \ValTestLatePct\%) được mở \textbf{đúng một lần duy nhất}. Bảng~\ref{tab:test_final} và Hình~\ref{fig:eval_pr_roc} trình bày kết quả đối chiếu giữa Champion và 4 mô hình so sánh then chốt.
+
+\begin{table}[H]
+  \centering
+  \caption{Kết quả đánh giá khóa trên tập Test độc lập (\ValTestOrders{} đơn, mở đúng 1 lần duy nhất).}
+  \label{tab:test_final}
+  \resizebox{\textwidth}{!}{\input{generated/tables/tab_test_final.tex}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../reports/figures/evaluation/01_pr_curve_test.png}
+  \caption{Đường cong Precision--Recall trên tập Test: Champion MLP dẫn đầu ($\text{AP} = \ValChampTestPrAuc$); hai baseline ngưỡng cứng được biểu diễn đúng chuẩn dưới dạng điểm hoạt động rời rạc.}
+  \label{fig:eval_pr_roc}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../reports/figures/evaluation/02_roc_curve_test.png}
+  \caption{Đường cong ROC trên tập Test so sánh Champion ($\text{AUC} = \ValChampTestRocAuc$) với các mô hình đối chứng và điểm hoạt động rời rạc của Baseline 0, Baseline 1.}
+  \label{fig:eval_roc}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth]{../reports/figures/evaluation/06_confusion_matrix_test.png}
+  \caption{Ma trận nhầm lẫn 2$\times$2 trên tập Test so sánh Champion ($t^* = \ValTStar$, $\text{Specificity} = \ValChampTestSpecPct\%$) với Baseline 0 ($\text{FPR} = \ValRuleTestFprPct\%$).}
+  \label{fig:eval_cm}
+\end{figure}
+
+Trên tập Test, Champion MLP đứng \textbf{hạng \#1 đồng thời} ở cả ba tiêu chí quyết định: $\text{PR-AUC} = \ValChampTestPrAuc$, $\text{Brier} = \ValChampTestBrier$ ($\text{Log-Loss} = \ValChampTestLogloss$, $\text{KS} = \ValChampTestKs$, $\text{Lift@10\%} = \ValChampTestLiftOneZero\times$, $\text{F2} = \ValChampTestFTwo$) và tổng chi phí thấp nhất (\textbf{\ValChampTestCost{} điểm}). Ma trận nhầm lẫn tại Hình~\ref{fig:eval_cm} làm rõ lý do vượt trội: Baseline 0 bị kích hoạt trên gần nửa tập Test (FPR = \ValRuleTestFprPct\%, tạo 6.698 báo động giả), trong khi Champion giữ Specificity đạt \ValChampTestSpecPct\% (FPR chỉ \ValChampTestFprPct\%).
+
+\begin{table}[H]
+  \centering
+  \caption{Kiểm định ý nghĩa thống kê Paired Bootstrap trên tập Test ($b = \ValBootstrapB$, $\alpha = \ValBootstrapAlpha$, Holm--Bonferroni).}
+  \label{tab:boot}
+  \resizebox{\textwidth}{!}{\input{generated/tables/tab_bootstrap_pvalues.tex}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../reports/figures/evaluation/05_bootstrap_ci_test.png}
+  \caption{Khoảng tin cậy 99\% của kiểm định Paired Bootstrap ($b = \ValBootstrapB$) cho chênh lệch PR-AUC và Tổng chi phí giữa Champion với 4 đối thủ trên tập Test.}
+  \label{fig:eval_boot}
+\end{figure}
+
+Kiểm định Paired Bootstrap (Bảng~\ref{tab:boot}, Hình~\ref{fig:eval_boot}) xác nhận hiệu quả đạt ý nghĩa thống kê rất cao:
+\begin{tcolorbox}[keybox,title={Tổng hợp Kiểm chứng Giả thuyết Nghiên cứu RQ3}]
+\begin{itemize}
+  \item \textbf{So với Baseline 0 (Luật cứng):} Champion giảm \textbf{\ValBootRedRulePct\%} tổng chi phí ($p_{\text{Holm}} = \ValBootPCostRule$), vượt xa mục tiêu đề ra ban đầu là $15\%\text{--}25\%$.
+  \item \textbf{So với Baseline 1 (Raw CART):} Champion vượt có ý nghĩa đồng thời cả PR-AUC ($+\ValBootDprCart$) lẫn Tổng chi phí ($-\ValBootRedCartPct\%$, $p_{\text{Holm}} = \ValBootPCart$).
+  \item \textbf{So với mô hình diễn giải mạnh nhất (LR L1):} Champion vượt có ý nghĩa đồng thời cả PR-AUC ($+\ValBootDprLr$) lẫn Tổng chi phí ($-\ValBootRedLrPct\%$, $p_{\text{Holm}} = \ValBootPLr$).
+\end{itemize}
+\end{tcolorbox}
+
+\textbf{Ghi nhận trung thực về dịch chuyển SLA trên Test:} Mặc dù Champion đạt chi phí thấp nhất trong tất cả các mô hình (\ValChampTestCost), con số này vẫn cao hơn mốc không can thiệp thuần túy trên Test (\ValTestNoActionCost{} điểm) do sau ngày \ReportValEndDate{}, Olist đột ngột rút ngắn thời hạn cam kết \texttt{promised\_days} trong khi ngưỡng $t^* = \ValTStar$ được khóa nguyên từ Validation nhằm giữ tuyệt đối kỷ luật chống rò rỉ. Nguyên nhân gốc rễ của hiện tượng này được mổ xẻ định lượng ngay tại Chương 6.

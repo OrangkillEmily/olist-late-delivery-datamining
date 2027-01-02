@@ -1,0 +1,31 @@
+\chapter{GIỚI THIỆU VÀ ĐẶT VẤN ĐỀ}
+\chaptermark{Giới thiệu và đặt vấn đề}
+
+\section{Bối cảnh bài toán vận hành thương mại điện tử}
+Trong mô hình sàn thương mại điện tử kết nối nhiều nhà bán lẻ độc lập (marketplace) như Olist tại Brazil hay Shopee, Lazada, Tiki, TikTok Shop tại Việt Nam, thời hạn giao hàng cam kết (\emph{Service Level Agreement} --- SLA) là yếu tố quyết định trải nghiệm mua sắm. Khi đơn hàng giao trễ so với ngày hẹn ước tính, nền tảng phải chịu tổn thất kép: khách hàng dễ để lại đánh giá tiêu cực, khiếu nại hoàn tiền hoặc chuyển sang sàn đối thủ. Tuy nhiên, nếu hệ thống cảnh báo trễ quá nhạy và phát tín hiệu nhầm cho các đơn giao đúng hạn, đội ngũ chăm sóc khách hàng (CSKH) và điều phối logistics sẽ lãng phí nguồn lực xử lý và gây phiền hà không cần thiết.
+
+Phân tích dữ liệu thực tế từ bộ dữ liệu công khai của Olist cho thấy trong tổng số \ValNValidOrders{} đơn hàng đã giao hợp lệ, chỉ có \ValNLateTotal{} đơn bị trễ (\ValOverallLatePct\%), tạo nên bài toán phân lớp nhị phân mất cân bằng nghiêm trọng. Hơn nữa, chi phí sai lầm mang tính bất đối xứng rõ rệt: bỏ sót một đơn giao trễ (Lỗi loại II --- $\text{FN}$) gây thiệt hại nặng hơn nhiều so với một lần cảnh báo dự phòng nhầm (Lỗi loại I --- $\text{FP}$). Vì vậy, một mô hình dự báo hữu ích cần hoạt động \textbf{ngay tại thời điểm duyệt thanh toán} (\texttt{order\_approved\_at}) trước khi đơn rời kho, cho ra xác suất trễ đáng tin cậy và quyết định cảnh báo dựa trên ma trận chi phí thực tế thay vì tối đa hóa độ chính xác tổng thể (\emph{Accuracy}).
+
+\section{Mục tiêu và bốn câu hỏi nghiên cứu (RQ1--RQ4)}
+Đồ án hướng tới xây dựng một hệ thống khai phá dữ liệu khép kín, tái lập hoàn toàn với hạt giống cố định (\texttt{seed = \ReportSeed}) để giải quyết đồng thời bốn câu hỏi nghiên cứu sau:
+\begin{enumerate}
+  \item \textbf{RQ1 (Động lực vật lý và địa lý):} Những nhóm đặc trưng nào có sẵn tại thời điểm duyệt thanh toán (khoảng cách Haversine, thời hạn cam kết \texttt{promised\_days}, áp lực tốc độ giao \texttt{km\_per\_promised\_day}, lịch sử nhà bán chống rò rỉ) tác động mạnh nhất tới xác suất giao trễ?
+  \item \textbf{RQ2 (So sánh 5 họ mô hình và chiến lược xử lý mất cân bằng):} Trên khung đánh giá theo thời gian chống rò rỉ, 5 họ mô hình Chương 4 (\emph{Decision Tree}, \emph{Gaussian Naive Bayes}, \emph{Logistic Regression}, \emph{PyTorch MLP}, \emph{Random Forest}) phản ứng ra sao với 3 chiến lược mất cân bằng (\emph{Default}, \emph{Cost-Weighted 5:1}, \emph{SMOTENC}) và hiệu chỉnh xác suất OOF?
+  \item \textbf{RQ3 (Tối ưu ngưỡng nhạy chi phí và kiểm định thống kê):} Việc kết hợp hiệu chỉnh xác suất OOF và quét ngưỡng tối ưu $t^*$ cho hàm chi phí $C = 5 \times \text{FN} + 1 \times \text{FP}$ có giúp giảm tối thiểu $15\%\text{--}25\%$ tổng chi phí so với mô hình luật cơ sở và vượt trội có ý nghĩa thống kê ($\alpha = \ValBootstrapAlpha$) trên tập kiểm thử độc lập hay không?
+  \item \textbf{RQ4 (Công bằng vùng miền và khả năng chuyển giao):} Khi áp dụng một ngưỡng quyết định toàn cục duy nhất, hiệu năng của mô hình vô địch có tạo ra chênh lệch công bằng về tỷ lệ bỏ sót ($\text{FNR}$) và báo động giả ($\text{FPR}$) giữa các bang trung tâm (\texttt{SP, RJ}) với vùng xa (\texttt{North/Northeast}) hay không, và cần điều chỉnh gì khi triển khai sang sàn thương mại điện tử Việt Nam?
+\end{enumerate}
+
+\section{Định nghĩa bài toán và ma trận chi phí bất đối xứng}
+Mỗi đơn hàng hợp lệ $i$ tại thời điểm duyệt thanh toán $T_{\text{approved}}(i)$ được biểu diễn bởi vector đặc trưng tiền duyệt $\mathbf{x}_i$ gồm 22 đặc trưng miền nghiệp vụ. Nhãn mục tiêu nhị phân $y_i \in \{0, 1\}$ được định nghĩa bằng phép so sánh theo ngày lịch giữa ngày giao thực tế và ngày giao ước tính:
+\begin{equation}
+  y_i = \mathbb{I}\!\left(\text{date}\!\left(T_{\text{delivered}}(i)\right) > \text{date}\!\left(T_{\text{estimated}}(i)\right)\right).
+\end{equation}
+Hàm chi phí vận hành chính thức của bài toán gán trọng số phạt $c_{\text{FN}} = 5$ cho mỗi đơn trễ bị bỏ sót và $c_{\text{FP}} = 1$ cho mỗi cảnh báo nhầm, kèm khảo sát độ nhạy ở hai kịch bản $3:1$ và $10:1$:
+\begin{equation}
+  \text{Total Cost}(t) = c_{\text{FN}} \cdot \text{FN}(t) + c_{\text{FP}} \cdot \text{FP}(t) = 5 \cdot \text{FN}(t) + 1 \cdot \text{FP}(t).
+\end{equation}
+Với xác suất hậu nghiệm đã được hiệu chỉnh tốt $\hat{p}_i = P(y_i = 1 \mid \mathbf{x}_i)$, quyết định tối ưu theo lý thuyết Bayes \citep{elkan2001foundations} gắn cờ cảnh báo khi chi phí kỳ vọng nếu không hành động ($c_{\text{FN}} \cdot \hat{p}_i$) lớn hơn hoặc bằng chi phí can thiệp dự phòng ($c_{\text{FP}} \cdot (1 - \hat{p}_i)$), dẫn đến ngưỡng lý thuyết:
+\begin{equation}
+  t^*_{\text{Bayes}} = \frac{c_{\text{FP}}}{c_{\text{FN}} + c_{\text{FP}}} = \frac{1}{5 + 1} \approx 0{,}1667.
+\end{equation}
+Báo cáo này kiểm chứng trực tiếp khoảng cách giữa ngưỡng lý thuyết $t^*_{\text{Bayes}}$ và ngưỡng thực nghiệm $t^*$ tìm được trên tập xác thực dưới tác động của sự dịch chuyển tỷ lệ nền theo thời gian.

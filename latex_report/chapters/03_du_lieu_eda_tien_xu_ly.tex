@@ -1,0 +1,71 @@
+\chapter{DỮ LIỆU, PHÂN TÍCH KHÁM PHÁ VÀ TIỀN XỬ LÝ CHỐNG RÒ RỈ}
+\chaptermark{Dữ liệu, EDA và chống rò rỉ}
+
+\section{Tích hợp đa bảng và kiểm toán chất lượng dữ liệu}
+Bộ dữ liệu gốc Olist gồm 8 bảng quan hệ (\texttt{orders}, \texttt{customers}, \texttt{geolocation}, \texttt{order\_items}, \texttt{order\_payments}, \texttt{products}, \texttt{sellers} và bảng dịch danh mục sản phẩm); bảng đánh giá \nolinkurl{olist_order_reviews_dataset} bị loại bỏ hoàn toàn ngay từ bước tích hợp vì được tạo sau khi khách hàng nhận hàng. Từ tổng số \ValRawOrdersTotal{} đơn hàng thô, sau khi giữ duy nhất các đơn đã giao thành công có đủ mốc thời gian kiểm chứng, nhóm thu được \textbf{\ValNValidOrders{} đơn hàng hợp lệ} ở mức hạt một dòng trên một đơn hàng (\texttt{order\_id}), với \ValNOntimeTotal{} đơn đúng hạn (\ValOverallOntimePct\%) và \ValNLateTotal{} đơn giao trễ (\ValOverallLatePct\%), minh họa tại Hình~\ref{fig:eda_label}.
+
+Quá trình kiểm toán phát hiện và xử lý chuẩn hóa bốn vấn đề chất lượng dữ liệu quan trọng: (i) bảo toàn số 0 dẫn đầu cho mã bưu chính 5 ký tự của Brazil khi đọc CSV; (ii) lọc 29 điểm tọa độ ngoại lai nằm ngoài khung địa lý Brazil trước khi tính trung vị tọa độ theo mã bưu chính; (iii) chuẩn hóa các giá trị khối lượng sản phẩm bằng 0 về giá trị khuyết để điền trung vị chỉ tính trên tập Train; và (iv) áp dụng ánh xạ dự phòng cho 2 danh mục sản phẩm chưa có trong bảng dịch tiếng Anh.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.68\textwidth]{../reports/figures/eda/01_label_distribution.png}
+  \caption{Phân bố nhãn giao hàng trên \ValNValidOrders{} đơn hợp lệ của Olist (\ValOverallLatePct\% đơn giao trễ), khẳng định tính mất cân bằng lớp nghiêm trọng.}
+  \label{fig:eda_label}
+\end{figure}
+
+\section{Phân tích khám phá (EDA) và khóa phân chia thời gian 70--15--15}
+Biểu đồ diễn biến theo tháng duyệt đơn (Hình~\ref{fig:eda_monthly}) cho thấy tỷ lệ giao trễ không dừng theo thời gian mà chịu tác động mạnh từ các cú sốc vận hành: tăng vọt lên \ValBfMonthPct\% trong đợt Black Friday (11/2017), đạt đỉnh \textbf{\ValPeakMonthPct\% vào tháng \ValPeakMonth{}} và dao động \ValStrikeMonthPct\% trong đợt đình công tài xế xe tải (05/2018). Từ quan sát này, nhóm khóa hai mốc thời gian cắt tập theo đúng trình tự lịch sử: tập Train kết thúc ngày \ReportTrainEndDate{}, tập Validation kết thúc ngày \ReportValEndDate{} và tập Test gồm toàn bộ các đơn sau đó (Bảng~\ref{tab:split_summary}, Hình~\ref{fig:split_dist}).
+
+\begin{table}[H]
+  \centering
+  \caption{Phân bố số lượng đơn hàng và tỷ lệ giao trễ theo chia tập thời gian 70--15--15.}
+  \label{tab:split_summary}
+  \resizebox{\textwidth}{!}{\input{generated/tables/tab_split_summary.tex}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../reports/figures/eda/02_monthly_late_rate.png}
+  \caption{Diễn biến tỷ lệ giao trễ và sản lượng đơn hàng theo tháng duyệt đơn, thể hiện rõ đỉnh khủng hoảng \ValPeakMonthPct\% (\ValPeakMonth) và các mốc chia tập Validation/Test.}
+  \label{fig:eda_monthly}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth]{../reports/figures/training/01_split_distribution_70_15_15.png}
+  \caption{Quy mô đơn hàng và sự dịch chuyển tỷ lệ trễ từ Train (\ValTrainLatePct\%) sang Validation (\ValValLatePct\%) và Test (\ValTestLatePct\%).}
+  \label{fig:split_dist}
+\end{figure}
+
+Phân tích không gian thực hiện nghiêm ngặt chỉ trên tập Train (Hình~\ref{fig:eda_geo}) xác nhận các hành lang liên bang đi tới Rio de Janeiro (\texttt{RJ}) và vùng Đông Bắc (\texttt{BA}) có tỷ lệ trễ cao vượt trội (tới 14\%--17\%), đồng thời trung vị khoảng cách Haversine của nhóm đơn trễ dài hơn rõ rệt so với nhóm đúng hạn. Ma trận tương quan Spearman trên tập Train (Hình~\ref{fig:eda_corr}) ghi nhận cộng tuyến mạnh giữa giá trị đơn hàng với tổng thanh toán ($\rho = 0{,}99$) và giữa khoảng cách với cước vận chuyển ($\rho = 0{,}59$ trên Hình~\ref{fig:eda_corr}, tương ứng $\ValNbSpearmanDistFreight$ sau xử lý khuyết), là cơ sở để loại biến thừa và thiết kế thí nghiệm đánh giá Naive Bayes ở Chương 4.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{../reports/figures/eda/03_state_pair_heatmap.png}
+  \caption{Tỷ lệ giao trễ theo cặp bang người bán -- người mua trên tập Train (che các cặp có dưới 30 đơn).}
+  \label{fig:eda_geo}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{../reports/figures/eda/05_correlation.png}
+  \caption{Ma trận tương quan hạng Spearman giữa các đặc trưng số và nhãn giao trễ trên tập Train.}
+  \label{fig:eda_corr}
+\end{figure}
+
+\section{Thiết kế đặc trưng tiền duyệt và cơ chế chống rò rỉ Right-Censoring}
+Toàn bộ \ValNForbiddenCols{} cột hậu duyệt (\nolinkurl{order_delivered_carrier_date}, \nolinkurl{order_delivered_customer_date}, \nolinkurl{actual_delivery_days}, toàn bộ trường đánh giá...) bị cấm tuyệt đối và kiểm tra tự động bằng unit test. Từ thông tin hợp lệ tại mốc $T_{\text{approved}}$, nhóm xây dựng khung đặc trưng tiền duyệt gồm 22+ thuộc tính miền nghiệp vụ cốt lõi (mở rộng đầy đủ thành 31 cột đầu vào kèm các cờ khuyết/vùng vĩ mô trong \nolinkurl{src/features.py}, chia theo 5 nhóm tại Bảng~\ref{tab:features_5groups}):
+\begin{enumerate}
+  \item \textbf{Không gian địa lý (8 biến):} Khoảng cách Haversine (\nolinkurl{distance_km}), cờ khuyết tọa độ (\nolinkurl{distance_missing}), cờ nội bang/nội thành (\nolinkurl{is_same_state}, \nolinkurl{is_same_city}), bang và 5 đại vùng Brazil của người bán -- người mua.
+  \item \textbf{Thời gian và áp lực SLA (8 biến):} Số ngày cam kết (\nolinkurl{promised_days}), hạn bàn giao nhà bán (\nolinkurl{shipping_limit_days}), độ trễ duyệt thanh toán (\nolinkurl{approval_delay_hours}), tháng, thứ, giờ đặt, cờ cuối tuần và cờ khuyết mốc duyệt.
+  \item \textbf{Thông số vật lý và kinh tế kiện hàng (11 biến):} Giá trị hàng, cước vận chuyển, tỷ lệ cước/giá, khối lượng, thể tích, tỷ trọng, số sản phẩm, số nhà bán, số kỳ trả góp, danh mục sản phẩm và phương thức thanh toán.
+  \item \textbf{Lịch sử nhà bán xử lý \emph{Right-Censoring} (2 biến):} Tại thời điểm $T_{\text{approved}}(i)$, một đơn hàng quá khứ $j$ của cùng nhà bán chỉ được tính vào tập mẫu lịch sử nếu đơn $j$ đã hoàn tất giao hàng trước $T_{\text{approved}}(i)$, \emph{hoặc} đã vượt quá ngày hẹn giao ước tính trước $T_{\text{approved}}(i)$ (chắc chắn trễ dù chưa giao xong). Với các đơn nhiều nhà bán, hệ thống lấy giá trị nút thắt cổ chai (\emph{max}) và áp dụng làm mượt Bayesian $m$-estimate ($m = 10$) để ổn định cho nhà bán mới (\emph{cold-start}).
+  \item \textbf{Tương tác miền nghiệp vụ (2 biến) và Pipeline chuẩn hóa:} Cặp biến tương tác áp lực tốc độ giao (\nolinkurl{km_per_promised_day}) và đơn giá cước theo cự ly (\nolinkurl{freight_per_km}). Mọi phép điền khuyết trung vị, cắt ngưỡng Winsorize phân vị 99\%, mã hóa mục tiêu có làm mượt cho bang, mã hóa One-Hot (20 ngành hàng phổ biến) và chuẩn hóa \texttt{StandardScaler} đều đóng gói trong \nolinkurl{make_pipeline()}, chỉ khớp duy nhất trên tập Train tạo thành không gian \ValLrTotalFeats{} cột đặc trưng sau biến đổi.
+\end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \caption[Danh mục tổng hợp 5 nhóm đặc trưng tiền duyệt đầu vào]{Danh mục tổng hợp 5 nhóm đặc trưng tiền duyệt đầu vào (31 cột trong \nolinkurl{src/features.py}, biến đổi thành \ValLrTotalFeats{} cột sau Pipeline).}
+  \label{tab:features_5groups}
+  \resizebox{\textwidth}{!}{\input{generated/tables/tab_features_5groups.tex}}
+\end{table}

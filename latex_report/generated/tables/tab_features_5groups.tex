@@ -1,0 +1,12 @@
+% AUTO-GENERATED TABLE FROM reports/report_context.json
+\begin{tabular}{lr>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}p{4.6cm}}
+\toprule
+\textbf{Nhóm đặc trưng} & \textbf{Số biến} & \textbf{Các cột đầu vào tiền duyệt (\texttt{src/features.py})} & \textbf{Vai trò nghiệp vụ} \\
+\midrule
+1. Không gian địa lý & 8 & \nolinkurl{distance_km}, \nolinkurl{distance_missing}, \nolinkurl{is_same_state}, \nolinkurl{is_same_city}, \nolinkurl{seller_region}, \nolinkurl{customer_region}, \nolinkurl{seller_state}, \nolinkurl{customer_state} & Cự ly Haversine (km), cờ khuyết tọa độ, nội bang/nội thành, bang \& 5 đại vùng Brazil. \\
+2. Thời gian \& áp lực SLA & 8 & \nolinkurl{promised_days}, \nolinkurl{approval_delay_hours}, \nolinkurl{shipping_limit_days}, \nolinkurl{purchase_month}, \nolinkurl{purchase_dayofweek}, \nolinkurl{purchase_hour}, \nolinkurl{is_weekend}, \nolinkurl{is_approved_at_missing} & Số ngày cam kết SLA, hạn bàn giao nhà bán, độ trễ duyệt \& chu kỳ mùa vụ đặt hàng. \\
+3. Vật lý \& Kinh tế kiện hàng & 11 & \nolinkurl{total_price}, \nolinkurl{total_freight}, \nolinkurl{freight_ratio}, \nolinkurl{total_weight_g}, \nolinkurl{volume_cm3}, \nolinkurl{density}, \nolinkurl{n_items}, \nolinkurl{n_sellers}, \nolinkurl{max_installments}, \nolinkurl{product_category}, \nolinkurl{payment_type} & Giá hàng, cước phí, khối lượng, thể tích, mật độ, quy mô giỏ hàng, ngành hàng \& thanh toán. \\
+4. Lịch sử nhà bán (Right-Censoring) & 2 & \nolinkurl{seller_past_orders}, \nolinkurl{seller_past_late_rate} & Số đơn đã rõ nhãn trước T\_approved và tỷ lệ trễ làm mượt Bayesian (m = 10, max đa nhà bán). \\
+5. Tương tác miền nghiệp vụ & 2 & \nolinkurl{km_per_promised_day}, \nolinkurl{freight_per_km} & Áp lực tốc độ giao yêu cầu (km/ngày cam kết) và đơn giá cước vận chuyển theo cự ly. \\
+\bottomrule
+\end{tabular}

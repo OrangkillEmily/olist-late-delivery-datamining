@@ -1,0 +1,22 @@
+\chapter{CƠ SỞ LÝ THUYẾT VÀ PHƯƠNG PHÁP}
+\chaptermark{Cơ sở lý thuyết và phương pháp}
+
+\section{Năm họ mô hình phân lớp được đối chứng}
+Để bao quát từ các mô hình dễ diễn giải tới mô hình phi tuyến và tổ hợp cây theo đúng nội dung cốt lõi của môn Khai phá dữ liệu, hệ thống triển khai thống nhất 5 họ thuật toán qua giao diện chuẩn của Scikit-learn:
+\begin{itemize}
+  \item \textbf{Decision Tree (CART):} Phân hoạch đệ quy không gian đặc trưng theo tiêu chuẩn giảm độ bất thuần Gini hoặc Entropy \citep{breiman1984cart}. Nhóm thực hiện lộ trình kiểm soát quá khớp 3 giai đoạn: cây tự do (\emph{Raw CART}) $\rightarrow$ tiền tỉa nhánh (\texttt{max\_depth}, \texttt{min\_samples\_leaf}) $\rightarrow$ hậu tỉa nhánh theo độ phức tạp chi phí (\texttt{ccp\_alpha}).
+  \item \textbf{Gaussian Naive Bayes:} Ước lượng phân phối có điều kiện dạng chuẩn cho từng đặc trưng độc lập. Với bài toán nhạy chi phí, trọng số mẫu \texttt{sample\_weight = 5} được truyền trực tiếp khi huấn luyện, đồng thời nhóm thực hiện thí nghiệm loại bỏ biến (\emph{ablation}) để kiểm định ảnh hưởng khi giả định độc lập có điều kiện bị vi phạm bởi cặp biến tương quan mạnh (\texttt{distance\_km} và \texttt{total\_freight}).
+  \item \textbf{Regularized Logistic Regression (L1/L2):} Mô hình hóa log-odds tuyến tính $\ln\frac{p}{1-p} = \beta_0 + \boldsymbol{\beta}^\top \mathbf{x}$ kết hợp phạt $L_1$ (tạo độ thưa, tự động lọc biến) và $L_2$. Mỗi hệ số $\beta_j$ diễn giải trực tiếp qua tỷ số chênh $\text{OR}_j = e^{\beta_j}$.
+  \item \textbf{PyTorch Multilayer Perceptron (MLP thuần 6 bước):} Mạng nơ-ron đa tầng cài đặt thuần bằng PyTorch gồm 2 tầng ẩn (\texttt{64 $\rightarrow$ 32 $\rightarrow$ 1}) có \texttt{BatchNorm1d}, hàm kích hoạt ReLU, \texttt{Dropout(0,2)}, khởi tạo Kaiming He, bộ tối ưu \texttt{AdamW} (weight decay $10^{-3}$), hàm mất mát \texttt{BCEWithLogitsLoss} (truyền \texttt{pos\_weight = 5} cho kịch bản nhạy chi phí) và dừng sớm \emph{Early Stopping} (\texttt{patience = 7}) theo loss trên tập xác thực nội bộ.
+  \item \textbf{Random Forest:} Tổ hợp bagging nhiều cây quyết định có chọn ngẫu nhiên tập con đặc trưng tại mỗi nút chia giúp giảm phương sai mạnh so với cây đơn lẻ \citep{breiman2001random}.
+\end{itemize}
+
+\section{Xử lý mất cân bằng lớp và hiệu chỉnh xác suất OOF}
+Trên từng họ mô hình, ba chiến lược xử lý mất cân bằng được đối chứng công bằng hoàn toàn bên trong các fold huấn luyện: (A) \emph{Default} (giữ phân phối gốc), (B) \emph{Cost-Weighted 5:1} (trọng số lớp/mẫu theo tỷ lệ phạt), và (C) \emph{SMOTENC} \citep{chawla2002smote} sinh mẫu tổng hợp cho dữ liệu hỗn hợp số--phân loại \textbf{trước} bước mã hóa One-Hot nhằm bảo toàn ngữ nghĩa biến phân loại.
+
+Vì ngưỡng quyết định Bayes đòi hỏi xác suất đầu ra phản ánh đúng tần suất trễ thực tế, hệ thống đánh giá hai phương pháp hiệu chỉnh hậu xử lý: \textbf{Platt Scaling (Sigmoid)} \citep{platt1999probabilistic} và \textbf{Isotonic Regression} \citep{zadrozny2002transforming}. Để tránh rò rỉ xác thực khi khớp bộ hiệu chỉnh, nhóm sử dụng dự báo ngoài mẫu (\emph{Out-of-Fold} --- OOF) theo hai cơ chế: tách thời gian 85\%/15\% nội bộ Train và \texttt{TimeSeriesSplit} 5-fold OOF với \texttt{ensemble=False} (sau đó refit mô hình gốc trên 100\% Train). Chất lượng xác suất được kiểm chứng bằng Brier Score, Expected Calibration Error (ECE 10 bins), Log-Loss, Brier Skill Score (BSS) và kiểm định độ khớp Hosmer--Lemeshow.
+
+\section{Kiểm định thống kê phi tham số và diễn giải mô hình}
+Thay vì chỉ so sánh điểm số đơn lẻ trên tập Test, sự vượt trội của Champion so với từng đối thủ được kiểm định bằng \textbf{Paired Bootstrap Test} \citep{efron1993bootstrap} với $b = \ValBootstrapB$ mẫu lặp lại có hoàn lại trên chính các chỉ số đơn hàng giống nhau giữa hai mô hình, xây dựng khoảng tin cậy 99\% ($\alpha = \ValBootstrapAlpha$) cho cả $\Delta\text{PR-AUC}$ lẫn $\Delta\text{Total Cost}$, và kiểm soát tỷ lệ sai lầm gia đình (FWER) qua hiệu chỉnh đa kiểm định bậc thang \textbf{Holm--Bonferroni} \citep{holm1979simple}.
+
+Để giải thích Champion phi tuyến, hệ thống áp dụng cấu trúc diễn giải 3 lớp: luật \texttt{IF--THEN} từ 3 tầng đầu cây CART đã tỉa, Top 15 trọng số Log-Odds của Logistic Regression L1, và giá trị Shapley toàn cục/cục bộ bằng \textbf{SHAP PermutationExplainer} \citep{lundberg2017unified}. Cuối cùng, sự công bằng theo địa lý (RQ4) được kiểm định định lượng bằng \textbf{Two-Proportion Z-test} so sánh trực tiếp FNR và FPR giữa hai nhóm bang lõi (\texttt{SP, RJ}) và vùng xa (\texttt{North/Northeast}).

@@ -1,0 +1,48 @@
+\chapter*{TỔNG KẾT VÀ ĐÁNH GIÁ}
+\markboth{Tổng kết và đánh giá}{}
+\addcontentsline{toc}{chapter}{TỔNG KẾT VÀ ĐÁNH GIÁ}
+
+\section*{1. Tổng hợp kết quả theo bốn câu hỏi nghiên cứu}
+\addcontentsline{toc}{section}{1. Tổng hợp kết quả theo bốn câu hỏi nghiên cứu}
+Đồ án đã hoàn thiện đầy đủ quy trình khai phá dữ liệu khép kín từ tích hợp 8 bảng Olist, kỹ thuật đặc trưng chống rò rỉ, huấn luyện 5 họ mô hình, hiệu chỉnh xác suất OOF, tối ưu ngưỡng nhạy chi phí, kiểm định Paired Bootstrap đến diễn giải 3 lớp và kiểm toán công bằng vùng miền:
+\begin{itemize}
+  \item \textbf{RQ1 (Động lực giao trễ):} Thời hạn cam kết \texttt{promised\_days} (SHAP \ValShapTopOneVal), áp lực tốc độ giao \texttt{km\_per\_promised\_day} (SHAP \ValShapTopThreeVal, $\text{OR} = \ValLrKmDayOr$), giao nội bang ($\text{OR} = \ValLrSameStateOr$) và lịch sử trễ nhà bán (SHAP \ValShapTopFiveVal) là các nhân tố quyết định tại mốc duyệt đơn.
+  \item \textbf{RQ2 (So sánh 5 họ mô hình \& Imbalance):} Chiến lược \emph{Default} kết hợp hiệu chỉnh xác suất OOF vượt trội so với \texttt{SMOTENC} vốn làm phồng xác suất và tăng mạnh chi phí vận hành. PyTorch MLP 6 bước (\ValMlpParams{} tham số) kết hợp 5-Fold OOF Platt Sigmoid đạt cân bằng tốt nhất giữa năng lực xếp hạng phi tuyến và độ hiệu chỉnh xác suất.
+  \item \textbf{RQ3 (Hiệu quả chi phí \& Kiểm định thống kê):} Trên tập Test mở đúng 1 lần (\ValTestOrders{} đơn), Champion MLP dẫn đầu toàn diện ($\text{PR-AUC} = \ValChampTestPrAuc$, $\text{Brier} = \ValChampTestBrier$, $\text{Cost} = \ValChampTestCost$), giảm \textbf{\ValBootRedRulePct\%} tổng chi phí so với Baseline 0 ($p_{\text{Holm}} = \ValBootPCostRule$) và vượt có ý nghĩa thống kê trước cả Raw CART lẫn Logistic Regression L1 ở mức $\alpha = \ValBootstrapAlpha$.
+  \item \textbf{RQ4 (Công bằng vùng miền \& Chuyển giao):} Kiểm định Z-test phát hiện bất bình đẳng lớn khi dùng 1 ngưỡng toàn cục ($\Delta\text{FPR} = +\ValFairDeltaFpr$ điểm phần trăm ở vùng xa, $\Delta\text{FNR} = \ValFairDeltaFnr$ điểm phần trăm tại vùng lõi, $p < 0{,}0001$), làm cơ sở đề xuất ngưỡng riêng theo vùng và khung 4 điều chỉnh cho sàn TMĐT Việt Nam.
+\end{itemize}
+
+\section*{2. Hạn chế thực nghiệm và hướng phát triển}
+\addcontentsline{toc}{section}{2. Hạn chế thực nghiệm và hướng phát triển}
+Báo cáo ghi nhận thẳng thắn ba giới hạn của hệ thống hiện tại: (i) mô hình nhạy cảm khi chính sách cam kết SLA thay đổi đột ngột như giai đoạn hậu \ReportValEndDate{} (gây \ValErrFnSlaPct\% lỗi FN trên Test); (ii) tỷ lệ bỏ sót còn cao với nhà bán mới chưa đủ lịch sử giao hàng (\ValErrFnCsPct\% lỗi FN); và (iii) các sự cố hậu duyệt không quan sát được tại mốc $T_{\text{approved}}$ (đình công, thiên tai, tắc nghẽn bưu cục đột xuất) tạo nên giới hạn Bayes tự nhiên cho dự báo sớm. Trong giai đoạn phát triển tiếp theo, hệ thống có thể nâng cấp theo ba hướng: (1) tái hiệu chỉnh ngưỡng $t^*$ định kỳ theo cửa sổ trượt hàng tháng và tách ngưỡng theo nhóm vùng địa lý để đảm bảo \emph{Equalized Odds}; (2) bổ sung mô hình hai giai đoạn kết hợp tín hiệu cập nhật thời gian thực tại mốc bàn giao cho nhà vận chuyển; và (3) tích hợp các đặc trưng đặc thù Việt Nam (COD/RTS, khung giờ nội đô, lịch siêu sale ngày đôi).
+
+% ==============================================================================
+% PHU LUC
+% ==============================================================================
+\clearpage
+\appendix
+\chapter*{PHỤ LỤC}
+\markboth{Phụ lục}{}
+\addcontentsline{toc}{chapter}{PHỤ LỤC}
+
+\section*{Phụ lục A. Tóm tắt Model Card của Mô hình Vô địch}
+\addcontentsline{toc}{section}{Phụ lục A. Tóm tắt Model Card}
+Theo khuyến nghị báo cáo minh bạch \citet{mitchell2019modelcards}, thông tin triển khai cốt lõi của Champion được tổng hợp gọn dưới đây (bản đầy đủ 6 mục đặt tại \texttt{docs/MODEL\_CARD.md}):
+\begin{itemize}
+  \item \textbf{Tên định danh \& Gói offline:} \nolinkurl{mlp__default__oof_5fold_sigmoid} lưu tại \nolinkurl{models/champion_calibrated_pipeline.joblib} (\ValArtifactKb{}~KB), kèm siêu dữ liệu \nolinkurl{models/training_metadata.json}.
+  \item \textbf{Phạm vi sử dụng hợp lệ:} Cảnh báo sớm phân tầng 3 mức (Xanh $< 0{,}105$; Vàng trong khoảng $[0{,}105;\, 0{,}21)$; Đỏ $\ge \ValTStar$) hỗ trợ đội CSKH/Logistics can thiệp chủ động ngay tại thời điểm duyệt thanh toán.
+  \item \textbf{Phạm vi ngoài mục đích:} Không dùng để xử phạt tự động hoặc khóa gian hàng nhà bán; không áp dụng không tái hiệu chỉnh khi chính sách SLA thay đổi mạnh.
+\end{itemize}
+
+\section*{Phụ lục B. Tóm tắt Datasheet và Quy trình Tái lập}
+\addcontentsline{toc}{section}{Phụ lục B. Tóm tắt Datasheet và Quy trình Tái lập}
+Theo khung chuẩn \citet{gebru2021datasheets}, dữ liệu mẫu 1.000 dòng kiểm chứng công khai được lưu tại \nolinkurl{data/processed/sample_1000.csv} kèm hồ sơ \nolinkurl{docs/DATASHEET.md}. Toàn bộ kết quả thực nghiệm, sổ kiểm chứng số liệu (\nolinkurl{latex_report/prove/metrics_ledger.md}) và hệ thống kiểm thử tự động (\ValNUnitTests{} ca kiểm thử \texttt{pytest}) có thể tái lập hoàn toàn với \texttt{seed = \ReportSeed} bằng hai lệnh chuẩn:
+\begin{verbatim}
+python scripts/run_pipeline.py
+python scripts/render_report.py
+\end{verbatim}
+\noindent\textbf{Mã truy vết phiên thực nghiệm (Run IDs):}
+\begin{itemize}
+  \item EDA: \texttt{\RunIDEda} \quad $|$ \quad Phase 4: \texttt{\RunIDPhaseFour}
+  \item Phase 5: \texttt{\RunIDPhaseFive} \quad $|$ \quad Phase 6: \texttt{\RunIDPhaseSix} \quad $|$ \quad Phase 7: \texttt{\RunIDPhaseSeven}
+\end{itemize}

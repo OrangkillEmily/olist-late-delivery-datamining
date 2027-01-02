@@ -1,0 +1,117 @@
+% ==============================================================================
+% TRANG BIA CHUAN FORM UTH + LOI CAM ON + TOM TAT + MUC LUC
+% ==============================================================================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width=1.2pt, color=black]
+    ($(current page.north west) + (1.8cm,-1.6cm)$)
+    rectangle
+    ($(current page.south east) + (-1.6cm,1.6cm)$);
+\end{tikzpicture}
+
+\begin{center}
+  \vspace*{0.2cm}
+  {\fontsize{13}{16}\selectfont\bfseries \ReportUniversity \par}
+  \vspace{0.15cm}
+  {\fontsize{12}{15}\selectfont\bfseries \ReportInstitute \par}
+  \vspace{0.7cm}
+
+  % Logo UTH (dat tai latex_report/assets/uth_logo.png)
+  \IfFileExists{assets/uth_logo.png}{%
+    \includegraphics[width=6.6cm]{assets/uth_logo.png}\par
+  }{%
+    \fbox{\parbox{6.5cm}{\centering\vspace{0.4cm}\textbf{[CẦN BỔ SUNG: latex\_report/assets/uth\_logo.png]}\vspace{0.4cm}}}\par
+  }
+
+  \vspace{1.0cm}
+  {\fontsize{15}{19}\selectfont\bfseries \ReportType \par}
+  \vspace{0.55cm}
+  {\fontsize{16}{22}\selectfont\bfseries\color{uthPrimary} \ReportTitleVI \par}
+
+  \vspace{1.0cm}
+  {\fontsize{13}{18}\selectfont
+    \textbf{Môn học:} \ReportCourseName \par
+    \vspace{0.2cm}
+    \textbf{Mã lớp học phần:} \ReportClassID \par
+  }
+
+  \vspace{0.9cm}
+  {\fontsize{12.5}{16}\selectfont \textbf{Nhóm sinh viên thực hiện:}\par}
+  \vspace{0.35cm}
+  \renewcommand{\arraystretch}{1.35}
+  \input{generated/tables/tab_authors.tex}
+  \renewcommand{\arraystretch}{1.0}
+
+  \vfill
+  {\fontsize{13}{17}\selectfont
+    \textbf{GIẢNG VIÊN HƯỚNG DẪN: \ReportLecturer}\par
+  }
+  \vspace{1.0cm}
+  {\fontsize{12}{15}\selectfont\itshape \ReportPlaceDate \par}
+  \vspace*{0.2cm}
+\end{center}
+\end{titlepage}
+
+% --- So trang La Ma cho phan dau ---
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+% --- LOI CAM ON ---
+\chapter*{LỜI CẢM ƠN}
+\addcontentsline{toc}{chapter}{LỜI CẢM ƠN}
+Nhóm thực hiện xin bày tỏ lòng biết ơn chân thành tới \textbf{\ReportLecturer}, Giảng viên phụ trách học phần \ReportCourseName{} (Lớp \ReportClassID), Viện Công nghệ Thông tin và Điện – Điện tử, Trường Đại học Giao thông Vận tải TP. Hồ Chí Minh. Trong suốt quá trình học tập và thực hiện đồ án, những định hướng chuyên môn chặt chẽ của Thầy về kiểm soát rò rỉ dữ liệu, đánh giá học máy nhạy chi phí, kiểm định thống kê phi tham số và diễn giải mô hình đã giúp nhóm hoàn thiện hệ thống thực nghiệm khách quan và có khả năng tái lập cao.
+
+Nhóm cũng trân trọng cảm ơn cộng đồng nghiên cứu dữ liệu mở và nền tảng Olist (Brazil) đã công bố bộ dữ liệu giao dịch thương mại điện tử đa bảng phục vụ nghiên cứu khoa học. Do giới hạn về thời gian và phạm vi dữ liệu công khai không chứa các tín hiệu thời gian thực trên hành trình vận chuyển, báo cáo khó tránh khỏi những thiếu sót nhất định; nhóm rất mong nhận được ý kiến đóng góp quý báu từ Thầy để tiếp tục hoàn thiện.
+
+% --- TOM TAT ---
+\chapter*{TÓM TẮT}
+\addcontentsline{toc}{chapter}{TÓM TẮT}
+Trong vận hành thương mại điện tử, giao hàng trễ làm suy giảm trực tiếp sự hài lòng của khách hàng, gia tăng đánh giá tiêu cực và rủi ro rời bỏ nền tảng. Tuy nhiên, tỷ lệ đơn giao trễ trên thực tế thường mất cân bằng mạnh (chỉ chiếm \ValOverallLatePct\% trên tổng số \ValNValidOrders{} đơn đã giao hợp lệ của sàn Olist), đồng thời chi phí bỏ sót một đơn trễ ($\text{FN}$) cao hơn đáng kể so với chi phí cảnh báo nhầm ($\text{FP}$). Đồ án này xây dựng một quy trình khai phá dữ liệu khép kín nhằm dự báo sớm rủi ro giao trễ ngay tại thời điểm duyệt thanh toán (\texttt{order\_approved\_at}), tối ưu trực tiếp ma trận chi phí bất đối xứng $C = 5 \times \text{FN} + 1 \times \text{FP}$ với ba lớp chống rò rỉ dữ liệu chặt chẽ (loại \ValNForbiddenCols{} cột hậu duyệt, xử lý \emph{right-censoring} cho lịch sử nhà bán và phân chia thời gian \texttt{70--15--15}).
+
+Trên tập huấn luyện (\ValTrainOrders{} đơn), nhóm đối chứng 5 họ mô hình phân lớp (Decision Tree, Gaussian Naive Bayes, Logistic Regression L1/L2, PyTorch MLP 6 bước và Random Forest) kết hợp 3 chiến lược xử lý mất cân bằng (\emph{Default}, \emph{Cost-Weighted 5:1}, \emph{SMOTENC}) qua \ValNCvConfigs{} cấu hình kiểm định chéo \texttt{TimeSeriesSplit} 5-fold cùng hiệu chỉnh xác suất OOF. Chọn duy nhất trên tập xác thực (\ValValOrders{} đơn), mô hình vô địch \textbf{PyTorch MLP kết hợp hiệu chỉnh 5-Fold OOF Platt Sigmoid} đạt tổng chi phí thấp nhất (\ValChampValCost{} điểm) tại ngưỡng khóa $t^* = \ValTStar$ (hạng \#1 trên \ValNValCandidates{} ứng viên) và được đóng gói offline gọn nhẹ (\ValArtifactKb{}~KB). Khi mở tập kiểm thử độc lập (\ValTestOrders{} đơn) đúng một lần duy nhất, Champion dẫn đầu toàn diện ở cả $\text{PR-AUC} = \ValChampTestPrAuc$, $\text{Brier} = \ValChampTestBrier$ và $\text{Total Cost} = \ValChampTestCost$; kiểm định Paired Bootstrap ($b = \ValBootstrapB$, $\alpha = \ValBootstrapAlpha$, hiệu chỉnh Holm--Bonferroni) xác nhận mức giảm chi phí \textbf{\ValBootRedRulePct\%} so với Baseline 0 ($p_{\text{Holm}} = \ValBootPCostRule$) và vượt có ý nghĩa thống kê trước cả Raw CART lẫn Logistic Regression L1. Diễn giải 3 lớp (CART, Log-Odds, SHAP) cùng kiểm toán công bằng vùng miền (RQ4) chỉ ra tác động chi phối của thời hạn cam kết SLA và bất bình đẳng rõ rệt giữa vùng lõi (\texttt{SP, RJ}) và vùng xa (\texttt{North/Northeast}), từ đó đề xuất cơ chế ngưỡng hiệu chỉnh theo vùng và bốn điều chỉnh thiết yếu để chuyển giao sang sàn thương mại điện tử Việt Nam.
+
+% --- MUC LUC & DANH MUC ---
+\clearpage
+\renewcommand{\contentsname}{MỤC LỤC}
+\tableofcontents
+
+\clearpage
+\renewcommand{\listfigurename}{DANH MỤC HÌNH ẢNH}
+\addcontentsline{toc}{chapter}{DANH MỤC HÌNH ẢNH}
+\listoffigures
+
+\clearpage
+\renewcommand{\listtablename}{DANH MỤC BẢNG BIỂU}
+\addcontentsline{toc}{chapter}{DANH MỤC BẢNG BIỂU}
+\listoftables
+
+\clearpage
+\chapter*{DANH MỤC KÝ HIỆU VÀ TỪ VIẾT TẮT}
+\addcontentsline{toc}{chapter}{DANH MỤC KÝ HIỆU VÀ TỪ VIẾT TẮT}
+\begin{table}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+\textbf{Ký hiệu / Viết tắt} & \textbf{Ý nghĩa đầy đủ} \\
+\midrule
+AUC / ROC-AUC & Diện tích dưới đường cong ROC (\emph{Receiver Operating Characteristic}) \\
+PR-AUC / AP & Diện tích dưới đường cong Precision--Recall (\emph{Average Precision}) \\
+BSS & Brier Skill Score (điểm kỹ năng hiệu chỉnh xác suất so với mốc nền) \\
+CART & Classification and Regression Trees (Cây quyết định phân lớp) \\
+COD / RTS & Thanh toán khi nhận hàng (\emph{Cash on Delivery}) / Hoàn hàng (\emph{Return to Seller}) \\
+CV & Kiểm định chéo (\emph{Cross-Validation}) \\
+ECE & Sai số hiệu chỉnh kỳ vọng (\emph{Expected Calibration Error}) \\
+EDA & Phân tích dữ liệu khám phá (\emph{Exploratory Data Analysis}) \\
+FN / FP / TN / TP & Âm tính giả / Dương tính giả / Âm tính thật / Dương tính thật \\
+FNR / FPR & Tỷ lệ bỏ sót ($\text{FN}/(\text{TP}+\text{FN})$) / Tỷ lệ báo động giả ($\text{FP}/(\text{TN}+\text{FP})$) \\
+MLP & Mạng nơ-ron đa tầng (\emph{Multilayer Perceptron}) \\
+OOF & Dự báo ngoài mẫu (\emph{Out-of-Fold}) \\
+RQ1--RQ4 & 4 Câu hỏi nghiên cứu cốt lõi của đồ án (\emph{Research Questions}) \\
+SHAP & SHapley Additive exPlanations \\
+SLA & Cam kết thời hạn giao hàng (\emph{Service Level Agreement}) \\
+SMOTENC & Synthetic Minority Over-sampling Technique for Nominal and Continuous \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}

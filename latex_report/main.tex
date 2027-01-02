@@ -1,0 +1,115 @@
+% ==============================================================================
+% BAO CAO DO AN MON HOC KHAI PHA DU LIEU — CHUAN FORM UTH (XeLaTeX)
+% Bien dich bang: latex_report/compile.ps1 (chay `python scripts/render_report.py` truoc)
+% ==============================================================================
+\documentclass[12pt,a4paper,oneside]{report}
+
+% --- Font Times New Roman chuan Rubric A5.1 (XeLaTeX + fontspec) ---
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{
+  \setmainfont{Times New Roman}
+}{
+  \setmainfont{TeX Gyre Termes}
+}
+\IfFontExistsTF{Consolas}{
+  \setmonofont[Scale=0.88]{Consolas}
+}{
+  \setmonofont[Scale=0.88]{Courier New}
+}
+
+% --- Ngon ngu Tieng Viet & Can le A4 chuan UTH ---
+\usepackage[vietnamese]{babel}
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=3.0cm,right=2.0cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.22}
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{1.0cm}
+
+% --- Toan hoc, Bang booktabs, Hinh anh, Khung bia TikZ & Hop nhan manh ---
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{float}
+\usepackage{caption}
+\captionsetup{font={small,it},labelfont=bf}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{xcolor}
+\definecolor{uthPrimary}{HTML}{183F35}
+\definecolor{uthAccent}{HTML}{2A7950}
+\definecolor{uthSoft}{HTML}{EBF4EE}
+\usepackage[most]{tcolorbox}
+\tcbset{
+  keybox/.style={
+    colback=uthSoft,
+    colframe=uthAccent,
+    boxrule=0.8pt,
+    arc=3pt,
+    left=8pt,right=8pt,top=6pt,bottom=6pt,
+    fonttitle=\bfseries\color{uthPrimary}
+  }
+}
+
+% --- Tieu de Chuong/Muc & Header/Footer ---
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\fontsize{18}{22}\bfseries\centering\color{uthPrimary}}
+  {\MakeUppercase{\chaptertitlename}\ \thechapter}{6pt}{\fontsize{18}{22}\bfseries\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{-10pt}{16pt}
+\titleformat{\section}{\normalfont\fontsize{14}{18}\bfseries\color{uthPrimary}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\fontsize{13}{16}\bfseries\color{uthAccent}}{\thesubsection}{0.8em}{}
+
+\usepackage{fancyhdr}
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{\chaptername\ \thechapter.\ #1}{}}
+\fancyhead[L]{\footnotesize\color{gray}\nouppercase{\leftmark}}
+\fancyhead[R]{\footnotesize\color{gray}UTH — Khai phá dữ liệu (Lớp 115)}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Trich dan APA & Lien ket noi bo (xurl giup ngat dong duong dan dai sach se) ---
+\usepackage[natbibapa]{apacite}
+\usepackage{xurl}
+\usepackage[hidelinks,unicode]{hyperref}
+\urlstyle{tt}
+
+% --- NAP TOAN BO MACRO SO LIEU DONG TU DU AN (KHONG GAN CUNG SO!) ---
+\input{generated/metrics_macros.tex}
+
+\begin{document}
+
+% ==============================================================================
+% PHAN DAU (BIA, LOI CAM ON, TOM TAT, MUC LUC, DANH MUC HINH/BANG) — SO LA MA
+% ==============================================================================
+\input{chapters/00_frontmatter.tex}
+
+% ==============================================================================
+% NOI DUNG CHINH — SO A RAP BAT DAU TU CHUONG 1
+% ==============================================================================
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{chapters/01_gioi_thieu.tex}
+\input{chapters/02_co_so_ly_thuyet.tex}
+\input{chapters/03_du_lieu_eda_tien_xu_ly.tex}
+\input{chapters/04_huan_luyen_mo_hinh.tex}
+\input{chapters/05_danh_gia_bootstrap.tex}
+\input{chapters/06_dien_giai_cong_bang_vn.tex}
+\input{chapters/07_tong_ket_phu_luc.tex}
+
+% ==============================================================================
+% TAI LIEU THAM KHAO CHUAN APA 7TH
+% ==============================================================================
+\clearpage
+\renewcommand{\bibname}{TÀI LIỆU THAM KHẢO}
+\addcontentsline{toc}{chapter}{TÀI LIỆU THAM KHẢO}
+\bibliographystyle{apacite}
+\bibliography{references}
+
+\end{document}

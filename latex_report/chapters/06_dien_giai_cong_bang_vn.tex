@@ -1,0 +1,88 @@
+\chapter{DIỄN GIẢI 3 LỚP, PHÂN TÍCH LỖI, CÔNG BẰNG VÙNG MIỀN VÀ LIÊN HỆ TMĐT VIỆT NAM}
+\chaptermark{Diễn giải, Lỗi, Công bằng và TMĐT VN}
+
+\section{Diễn giải mô hình 3 lớp (Trả lời RQ1)}
+Để đáp ứng đồng thời nhu cầu minh bạch quy trình vận hành và giải thích cơ chế phi tuyến của Champion MLP, nhóm triển khai cấu trúc diễn giải ba lớp bổ trợ lẫn nhau:
+\begin{enumerate}
+  \item \textbf{Lớp 1 --- Luật \texttt{IF--THEN} từ 3 tầng đầu cây CART đã tỉa (Hình~\ref{fig:exp_dt}):} Nút gốc phân tách ngay theo trạng thái địa lý bang người nhận (\texttt{Customer State}), tiếp theo là tháng đặt hàng (tách rõ giai đoạn đứt gãy 02--03/2018) và cặp áp lực SLA (\texttt{Promised Delivery Window}, \texttt{Required Delivery Speed}).
+  \item \textbf{Lớp 2 --- Top 15 trọng số Log-Odds của Logistic Regression L1 (Hình~\ref{fig:exp_lr}):} Xác nhận giao nội bang (\texttt{Intra-State Delivery}, $\text{OR} = \ValLrSameStateOr$) và thời hạn cam kết rộng giúp giảm gần một nửa tỷ số chênh giao trễ, trong khi mỗi $+1\sigma$ áp lực tốc độ giao (\texttt{km\_per\_promised\_day}) làm tăng mạnh rủi ro trễ ($\text{OR} = \ValLrKmDayOr$).
+  \item \textbf{Lớp 3 --- Champion Global \& Local SHAP (Bảng~\ref{tab:shap_top10}, Hình~\ref{fig:exp_shap_global}, Hình~\ref{fig:exp_shap_local}):} Dùng \texttt{shap.PermutationExplainer} bảo toàn chính xác tính cộng Shapley. Kết quả toàn cục chỉ ra thời hạn cam kết (\ValShapTopOneVal), tháng đặt hàng (\ValShapTopTwoVal), áp lực tốc độ km/ngày (\ValShapTopThreeVal), bang nhận và lịch sử trễ nhà bán (\ValShapTopFiveVal) là năm yếu tố chi phối mạnh nhất. Ở mức cục bộ (Hình~\ref{fig:exp_shap_local}), SHAP giải thích rành mạch vì sao mô hình bắt đúng đơn nội bang có SLA quá gấp (True Positive), bỏ sót đơn có hồ sơ an toàn gặp sự cố bất khả kháng sau duyệt (False Negative) và cảnh báo dự phòng hợp lý một đơn liên bang 1.902~km chỉ cam kết 11 ngày (False Positive).
+\end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \caption{Top 10 đặc trưng có mức đóng góp toàn cục mạnh nhất của Champion MLP (SHAP PermutationExplainer).}
+  \label{tab:shap_top10}
+  \resizebox{\textwidth}{!}{\input{generated/tables/tab_shap_top10.tex}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../reports/figures/explainability/01_dt_top3_rules.png}
+  \caption{Lớp 1 diễn giải: 3 tầng phân nhánh đầu tiên của cây CART đã tỉa (trọng số 5:1, thang chuẩn hóa).}
+  \label{fig:exp_dt}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.90\textwidth]{../reports/figures/explainability/02_lr_top15_log_odds.png}
+  \caption{Lớp 2 diễn giải: Top 15 trọng số Log-Odds và Odds Ratio của Logistic Regression L1.}
+  \label{fig:exp_lr}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../reports/figures/explainability/03_shap_summary_global.png}
+  \caption{Lớp 3 diễn giải toàn cục: Biểu đồ SHAP Mean \textbar{}SHAP\textbar{} và phân bố chiều tác động của 15 đặc trưng hàng đầu trên Champion MLP.}
+  \label{fig:exp_shap_global}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.98\textwidth]{../reports/figures/explainability/04_shap_waterfall_local.png}
+  \caption{Lớp 3 diễn giải cục bộ: Đóng góp SHAP cho ba đơn Test tiêu biểu đại diện các nhóm True Positive, False Negative và False Positive.}
+  \label{fig:exp_shap_local}
+\end{figure}
+
+\section{Phân tích lỗi định tính FN và FP trên tập Test}
+Phân rã toàn bộ các trường hợp sai lệch trên tập Test (Bảng~\ref{tab:error_causes}) cùng trích xuất \ValErrCasesExported{} hồ sơ tiêu biểu ra tệp \texttt{reports/predictions/error\_cases\_fn\_fp.csv} làm sáng tỏ ba cơ chế lỗi cốt lõi:
+\begin{itemize}
+  \item \textbf{Dịch chuyển chính sách siết SLA (\texttt{tight\_sla\_regime\_shift}):} Chiếm tới \textbf{\ValErrFnSlaPct\%} tổng số lỗi bỏ sót (\ValErrFnSlaN{} đơn FN, thời hạn cam kết trung bình chỉ còn \ValErrFnSlaDays{} ngày trên tuyến ngắn). Do mô hình học ở chế độ SLA rộng hơn của Train, nhóm đơn này bị đánh giá xác suất dưới ngưỡng $0{,}21$.
+  \item \textbf{Hành lang liên bang dài về kịp (\texttt{long\_interstate\_corridor}):} Chiếm \textbf{\ValErrFpCorPct\%} tổng báo động giả (\ValErrFpCorN{} đơn FP, cự ly trung bình \ValErrFpCorKm~km, chủ yếu từ \texttt{SP} đi Đông Bắc), khi tuyến giao thông phục hồi ổn định sau đợt đình công 05/2018.
+  \item \textbf{Nhà bán mới (\texttt{cold\_start\_seller}):} Chiếm \ValErrFnCsPct\% lỗi FN (\ValErrFnCsN{} đơn có dưới 5 đơn quá khứ) do tỷ lệ trễ làm mượt $m$-estimate bị kéo về tỷ lệ nền chung.
+\end{itemize}
+
+\begin{table}[H]
+  \centering
+  \caption{Phân nhóm nguyên nhân gốc rễ cho toàn bộ lỗi FN và FP của Champion trên tập Test.}
+  \label{tab:error_causes}
+  \resizebox{\textwidth}{!}{\input{generated/tables/tab_error_causes.tex}}
+\end{table}
+
+\section{Kiểm toán công bằng vùng miền (Trả lời RQ4)}
+Để kiểm định xem một ngưỡng quyết định toàn cục có đối xử công bằng giữa các vùng kinh tế hay không, Bảng~\ref{tab:fairness} và Hình~\ref{fig:exp_fairness} tách bạch hiệu năng theo nhóm vùng lõi (\texttt{SP, RJ}) so với vùng xa (\texttt{North \& Northeast}) cũng như 5 đại vùng Brazil.
+
+\begin{table}[H]
+  \centering
+  \caption{Kiểm toán công bằng vùng miền RQ4 của Champion MLP trên tập Test ($t^* = \ValTStar$).}
+  \label{tab:fairness}
+  \resizebox{\textwidth}{!}{\input{generated/tables/tab_fairness_rq4.tex}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../reports/figures/explainability/05_fairness_by_region.png}
+  \caption{So sánh Recall, FNR và FPR giữa vùng lõi (SP, RJ), vùng xa (Bắc/Đông Bắc) và 5 đại vùng Brazil trên tập Test.}
+  \label{fig:exp_fairness}
+\end{figure}
+
+Kiểm định Two-Proportion Z-test khẳng định \textbf{tồn tại bất bình đẳng có ý nghĩa thống kê rất cao} ($p < 0{,}0001$) nhưng theo hướng hai chiều trái ngược: vùng xa (\texttt{Remote}) chịu tỷ lệ báo động giả $\text{FPR} = \ValFairRemoteFpr\%$ so với chỉ $\ValFairCoreFpr\%$ tại \texttt{SP, RJ} ($\Delta\text{FPR} = +\ValFairDeltaFpr$ điểm phần trăm, $z = \ValFairZFpr$), gây quá tải cảnh báo nhầm cho khách hàng vùng Đông Bắc; ngược lại, vùng lõi (\texttt{SP, RJ}) lại chịu tỷ lệ bỏ sót $\text{FNR} = \ValFairCoreFnr\%$ so với $\ValFairRemoteFnr\%$ ở vùng xa ($\Delta\text{FNR} = \ValFairDeltaFnr$ điểm phần trăm, $z = \ValFairZFnr$). Nguyên nhân đến từ việc áp dụng chung một ngưỡng $t^* = \ValTStar$ lên xác suất mang trọng số địa lý lịch sử của tập Train. Vì vậy, khuyến nghị kỹ thuật trọng tâm là \textbf{tối ưu ngưỡng hiệu chỉnh riêng theo từng nhóm vùng ($t^*_{\text{Core}} < t^*_{\text{Remote}}$)} hướng tới chuẩn \emph{Equalized Odds}.
+
+\section{Thảo luận chuyển giao sang sàn TMĐT Việt Nam}
+Từ bốn bài học thực nghiệm trên Olist, việc triển khai mô hình dự báo sớm giao trễ lên các sàn TMĐT Việt Nam (Shopee, Lazada, Tiki, TikTok Shop) đòi hỏi bốn tinh chỉnh cốt lõi theo đặc thù bản địa:
+\begin{enumerate}
+  \item \textbf{Phân tách hai chế độ SLA theo giờ (nội đô) và theo ngày (liên tỉnh):} Khác với Brazil có SLA trung bình 15--25 ngày, vận hành tại Việt Nam phân cực rõ giữa giao hỏa tốc/trong ngày tại Hà Nội và TP.HCM (2--24 giờ, chịu ảnh hưởng bởi khung giờ cắt chuyến và ngập úng đô thị) với tuyến liên tỉnh, miền núi Tây Bắc/Tây Nguyên và hải đảo (3--6 ngày). Cần tách đặc trưng \texttt{km\_per\_promised\_hour} kết hợp ngưỡng riêng theo hai vùng vận hành rút từ bài học RQ4.
+  \item \textbf{Tích hợp rủi ro hoàn hàng thanh toán khi nhận hàng (COD / RTS):} Khác với Olist chủ yếu trả trước bằng thẻ tín dụng/Boleto, đơn COD tại tỉnh lẻ và kênh bán livestream Việt Nam đối mặt nguy cơ từ chối nhận hàng tăng vọt khi giao trễ, gây phát sinh cước hoàn hai chiều. Hệ thống cần bổ sung biến \texttt{is\_cod}, lịch sử hoàn hàng chống rò rỉ và tăng hệ số phạt $\text{FN}$ cho đơn COD giá trị cao.
+  \item \textbf{Đặc trưng hóa cú sốc mùa vụ ngày đôi, Tết Nguyên Đán và mưa bão miền Trung:} Tương tự Black Friday và đình công 05/2018 trên Olist, lưu lượng đơn tại Việt Nam bùng nổ gấp 3--10 lần vào ngày đôi (\texttt{9.9}, \texttt{11.11}, \texttt{12.12}), cận Tết và gián đoạn tuyến Bắc--Nam vào mùa mưa bão miền Trung (tháng 9--11). Cần bổ sung chỉ số tải lượng kho trung chuyển 24 giờ và \textbf{tái hiệu chỉnh ngưỡng $t^*$ theo cửa sổ trượt 14--30 ngày}.
+  \item \textbf{Xoay bảng ma trận chi phí $3:1$ / $5:1$ / $10:1$ theo ngành hàng mà không cần huấn luyện lại:} Áp dụng tỷ lệ $3:1$ ($t^* = \ValSensThreeOneT$) cho hàng tiêu dùng giá trị thấp trả trước; $5:1$ ($t^* = \ValTStar$) cho đơn hàng sàn tiêu chuẩn; và $10:1$ ($t^* = \ValSensOneZeroOneT$, tiết kiệm \ValSensOneZeroOneSav\% trên Val) cho phân khúc Mall chính hãng, khách hàng VIP, hàng điện tử/quà tặng cận Tết hoặc đơn COD liên tỉnh giá trị cao.
+\end{enumerate}

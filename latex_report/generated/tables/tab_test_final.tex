@@ -1,0 +1,12 @@
+% AUTO-GENERATED TABLE FROM reports/report_context.json
+\begin{tabular}{lrrrrrrr}
+\toprule
+\textbf{Mô hình trên Tập Test} & \textbf{Ngưỡng} & \textbf{PR-AUC} & \textbf{ROC-AUC} & \textbf{TP} & \textbf{FP} & \textbf{FN} & \textbf{Cost (5:1)} \\
+\midrule
+\textbf{Champion: MLP (5-Fold OOF, Sigmoid)} & 0,21 & \textbf{0,0738} & 0,6566 & 116 & 1.163 & 504 & \textbf{3.683} \\
+Baseline 0: Rule-Based Heuristic & 0,50 & 0,0646 & 0,6646 & 502 & 6.698 & 118 & 7.288 \\
+Baseline 1: Unpruned CART & 0,50 & 0,0492 & 0,5474 & 136 & 1.738 & 484 & 4.158 \\
+Best Interpretable: Logistic Regression (L1, 5-Fold OOF, Isotonic) & 0,26 & 0,0622 & 0,6135 & 136 & 1.699 & 484 & 4.119 \\
+Runner-Up: Random Forest (Cost-Weighted 5:1) & 0,40 & 0,0574 & 0,6106 & 62 & 964 & 558 & 3.754 \\
+\bottomrule
+\end{tabular}

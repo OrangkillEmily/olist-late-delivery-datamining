@@ -1,0 +1,15 @@
+% AUTO-GENERATED TABLE FROM reports/report_context.json
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Biến thể mô hình (Val)} & \textbf{Log-Loss} & \textbf{Brier} & \textbf{BSS} & \textbf{HL $\chi^2$} & \textbf{KS} & \textbf{Lift@10\%} \\
+\midrule
+MLP & 0,1700 & 0,0414 & +0,0060 & 288,46 & 0,4072 & 3,54$\times$ \\
+Logistic Regression (L1) & 0,1767 & 0,0425 & -0,0203 & 450,29 & 0,4232 & 3,89$\times$ \\
+Random Forest (Cost-Weighted 5:1, Platt Sigmoid) & 0,1946 & 0,0462 & -0,1090 & 653,28 & 0,3223 & 2,83$\times$ \\
+Random Forest (Cost-Weighted 5:1, Isotonic) & 0,1943 & 0,0468 & -0,1215 & 673,75 & 0,3117 & 2,79$\times$ \\
+Logistic Regression (L1, Platt Sigmoid) & 0,2064 & 0,0495 & -0,1870 & 1.017,50 & 0,3941 & 3,54$\times$ \\
+Logistic Regression (L1, Isotonic) & 0,2063 & 0,0497 & -0,1923 & 1.005,50 & 0,3817 & 3,63$\times$ \\
+Decision Tree (SMOTENC, Isotonic) & 0,2244 & 0,0508 & -0,2181 & 1.237,06 & 0,1596 & 2,36$\times$ \\
+Decision Tree (SMOTENC, Platt Sigmoid) & 0,2296 & 0,0513 & -0,2303 & 1.223,00 & 0,1716 & 2,63$\times$ \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,12 @@
+% AUTO-GENERATED TABLE FROM reports/report_context.json
+\begin{tabular}{llrrrrr}
+\toprule
+\textbf{Họ mô hình} & \textbf{Chiến lược} & \textbf{5-Fold CV PR-AUC} & \textbf{Val PR-AUC} & \textbf{Val ROC-AUC} & \textbf{Val Brier} & \textbf{Val Cost@0,5} \\
+\midrule
+Logistic Regression & default & 0,1606 $\pm$ 0,0778 & 0,1463 & 0,7721 & 0,0425 & 3.128 \\
+MLP & default & 0,1282 $\pm$ 0,0600 & 0,1393 & 0,7690 & 0,0414 & 3.140 \\
+Random Forest & cost\_weighted & 0,1559 $\pm$ 0,0915 & 0,1301 & 0,7519 & 0,0678 & 3.085 \\
+Naive Bayes & default & 0,1358 $\pm$ 0,0775 & 0,0965 & 0,6791 & 0,1563 & 4.753 \\
+Decision Tree & smotenc & 0,1064 $\pm$ 0,0761 & 0,0867 & 0,6407 & 0,1062 & 3.062 \\
+\bottomrule
+\end{tabular}

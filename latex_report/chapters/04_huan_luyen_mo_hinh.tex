@@ -1,0 +1,93 @@
+\chapter{THIẾT LẬP BASELINES, HUẤN LUYỆN 5 HỌ MÔ HÌNH VÀ HIỆU CHỈNH OOF}
+\chaptermark{Baselines, 5 họ mô hình và OOF}
+
+\section{Mốc cơ sở Phase 4 và minh chứng quá khớp của Raw CART}
+Để có chuẩn đối chứng minh bạch trước khi huấn luyện các mô hình phức tạp, nhóm thiết lập hai mốc cơ sở tại ngưỡng mặc định $t = 0{,}50$ (Bảng~\ref{tab:baselines_val}): (i) \textbf{Baseline 0 (Luật cứng từ EDA trên Train)} gắn cờ trễ khi tốc độ giao yêu cầu vượt phân vị 90 (\texttt{km\_per\_promised\_day} $> \ValRuleKmPNineZero$~km/ngày) \emph{hoặc} thời hạn cam kết ngắn hơn phân vị 10 (\texttt{promised\_days} $< \ValRuleSlaPOneZero$~ngày), minh họa tại Hình~\ref{fig:base_thresh}; và (ii) \textbf{Baseline 1 (Raw CART chưa tỉa)} để minh chứng trực tiếp hiện tượng quá khớp.
+
+\begin{table}[H]
+  \centering
+  \caption{Hiệu năng các mô hình Baseline trên tập Train và Validation tại ngưỡng mặc định $t = 0{,}50$.}
+  \label{tab:baselines_val}
+  \resizebox{\textwidth}{!}{\input{generated/tables/tab_baselines_val.tex}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../reports/figures/baselines/01_rule_baseline_thresholds.png}
+  \caption{Ngưỡng phân vị $P_{90}$ tốc độ giao (\ValRuleKmPNineZero~km/ngày) và $P_{10}$ thời hạn cam kết (\ValRuleSlaPOneZero~ngày) của Baseline 0 rút chỉ từ tập Train.}
+  \label{fig:base_thresh}
+\end{figure}
+
+Kết quả tại Bảng~\ref{tab:baselines_val} và Hình~\ref{fig:base_overfit} cho thấy cả hai baseline đều thất bại về mặt chi phí vận hành: Baseline 0 tạo ra quá nhiều cảnh báo nhầm, đẩy tổng chi phí Validation lên \ValRuleValCost{} điểm (đắt hơn đáng kể so với mốc không can thiệp \ValValNoActionCost{} điểm). Trong khi đó, Raw CART phát triển tới độ sâu \ValCartRawDepth{} tầng với \ValCartRawLeaves{} nút lá, học thuộc lòng tập Train ($\text{PR-AUC} = \ValCartTrainPrAuc$) nhưng sụp đổ nghiêm trọng trên tập Validation ($\text{PR-AUC} = \ValCartValPrAuc$, tổng chi phí \ValCartValCost{} điểm). Phát hiện này đặt ra yêu cầu bắt buộc về chính quy hóa, kiểm soát quá khớp và hiệu chỉnh ngưỡng quyết định ở các bước tiếp theo.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../reports/figures/baselines/02_baselines_train_vs_val_overfitting.png}
+  \caption{Chứng minh hiện tượng quá khớp cực đoan của Raw CART (Train $\approx 1{,}000$, Val sụt còn \ValCartValPrAuc) và chi phí vượt ngưỡng không can thiệp của cả hai Baseline.}
+  \label{fig:base_overfit}
+\end{figure}
+
+\section{Đối chứng 5 họ mô hình và 3 chiến lược mất cân bằng (RQ2)}
+Nhóm duyệt tổng cộng \ValNCvConfigs{} cấu hình siêu tham số qua kiểm định chéo mở rộng \texttt{TimeSeriesSplit} 5-fold bên trong tập Train (tiêu chuẩn chọn \texttt{cv\_pr\_auc\_mean}, khóa kín tập Test) cho đủ 5 họ mô hình nhân 3 chiến lược xử lý mất cân bằng (\emph{Default}, \emph{Cost-Weighted 5:1}, \emph{SMOTENC}). Bảng~\ref{tab:val_5fam} tóm tắt đại diện tốt nhất của từng họ trên tập Validation tại ngưỡng mặc định $t = 0{,}50$.
+
+\begin{table}[H]
+  \centering
+  \caption{So sánh đại diện tốt nhất của 5 họ mô hình Chương 4 trên tập Validation ($t = 0{,}50$).}
+  \label{tab:val_5fam}
+  \resizebox{\textwidth}{!}{\input{generated/tables/tab_val_5families.tex}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../reports/figures/training/05_val_model_comparison.png}
+  \caption{So sánh PR-AUC và Tổng chi phí (5:1) trên tập Validation của 5 họ mô hình $\times$ 3 chiến lược xử lý mất cân bằng tại ngưỡng $t = 0{,}50$.}
+  \label{fig:val_5fam}
+\end{figure}
+
+Bốn phát hiện kỹ thuật nổi bật rút ra từ quá trình huấn luyện (Hình~\ref{fig:val_5fam}):
+\begin{enumerate}
+  \item \textbf{Kiểm soát quá khớp Decision Tree qua 3 giai đoạn (Bảng~\ref{tab:dt_stages}, Hình~\ref{fig:dt_pruning}):} Tiền tỉa nhánh và hậu tỉa nhánh bằng \texttt{ccp\_alpha} cắt giảm mạnh số lá từ \ValCartRawLeaves{} xuống còn khoảng 59--102 lá, giúp tăng hơn gấp đôi Val PR-AUC so với Raw CART.
+  \item \textbf{Tác động của đa cộng tuyến lên Naive Bayes và SMOTENC:} Do hai biến \texttt{distance\_km} và \texttt{km\_per\_promised\_day} có tương quan hạng Spearman lên tới $\rho = \ValNbSpearmanDistKmday$, giả định độc lập có điều kiện bị vi phạm nghiêm trọng khiến xác suất của Gaussian Naive Bayes bị đẩy về cực trị 0/1; khi kết hợp \texttt{SMOTENC}, chi phí Validation vọt lên \ValNbSmoteValCost{} điểm. Xu hướng \texttt{SMOTENC} làm méo xác suất hậu nghiệm cũng lặp lại ở Logistic Regression và MLP.
+  \item \textbf{Độ thưa diễn giải của Logistic Regression L1:} Cấu hình tốt nhất sử dụng phạt $L_1$ chỉ giữ lại \ValLrNonzeroFeats/\ValLrTotalFeats{} đặc trưng khác 0, đạt Val PR-AUC cao nhất ở ngưỡng mặc định (\ValLrValPrAuc).
+  \item \textbf{Hội tụ mượt của PyTorch MLP 6 bước (Hình~\ref{fig:mlp_loss}):} Mạng gọn chỉ gồm \ValMlpParams{} tham số huấn luyện (\ValMlpBuffers{} bộ đệm \texttt{BatchNorm1d}) hội tụ ổn định và dừng sớm tự động tại Epoch~\ValMlpBestEpoch/\ValMlpTotalEpochs{} (Internal-Val Loss = \ValMlpBestValLoss), đạt Val PR-AUC = \ValMlpValPrAuc{} cùng độ tin cậy xác suất rất cao.
+\end{enumerate}
+
+\begin{table}[H]
+  \centering
+  \caption{Tiến trình kiểm soát quá khớp Decision Tree qua 3 giai đoạn tỉa nhánh.}
+  \label{tab:dt_stages}
+  \resizebox{\textwidth}{!}{\input{generated/tables/tab_dt_pruning_stages.tex}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../reports/figures/training/02_dt_pruning_curves.png}
+  \caption{Đường cong sai số và PR-AUC theo độ sâu tối đa (Gini vs. Entropy) và tham số hậu tỉa nhánh $\alpha$ của Decision Tree.}
+  \label{fig:dt_pruning}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth]{../reports/figures/training/03_mlp_loss_curve.png}
+  \caption{Đường cong hàm mất mát Binary Cross-Entropy và các chỉ số xếp hạng nội bộ theo epoch của PyTorch MLP (Early Stopping tại Epoch~\ValMlpBestEpoch).}
+  \label{fig:mlp_loss}
+\end{figure}
+
+\section{Hiệu chỉnh xác suất OOF và chẩn đoán thống kê phân lớp nhị phân}
+Khác với các bài toán chuỗi thời gian liên tục (vốn sử dụng kiểm định phần dư Gaussian như Ljung--Box hay Jarque--Bera), bài toán phân lớp nhị phân Olist có phần dư phân phối Bernoulli hai đỉnh và dị phương sai tự nhiên theo $\hat{p}(1-\hat{p})$. Do đó, nhóm triển khai bộ kiểm định thống kê đúng bản chất xác suất phân lớp trong \texttt{src/model\_summary.py} gồm \textbf{Log-Loss}, \textbf{Brier Skill Score (BSS)}, \textbf{Hosmer--Lemeshow ($\chi^2$)}, \textbf{Kolmogorov--Smirnov (KS)} và \textbf{Lift@Top-10\%} (Bảng~\ref{tab:val_diag}, Hình~\ref{fig:calib}).
+
+\begin{table}[H]
+  \centering
+  \caption{Chẩn đoán thống kê xác suất phân lớp nhị phân trên tập Validation (Top 8 biến thể theo Brier Score).}
+  \label{tab:val_diag}
+  \resizebox{\textwidth}{!}{\input{generated/tables/tab_val_diagnostics.tex}}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.94\textwidth]{../reports/figures/training/04_calibration_curves.png}
+  \caption{Biểu đồ độ tin cậy xác suất (Reliability Diagram) và phân bố xác suất dự báo trên tập Validation trước và sau hiệu chỉnh OOF 85/15.}
+  \label{fig:calib}
+\end{figure}
+
+Đáng chú ý, tách hiệu chỉnh 85\%/15\% cuối của Train rơi đúng giai đoạn khủng hoảng trễ tháng 02--03/2018 (\ValPeakMonthPct\%), làm nâng nhẹ xác suất dự báo trung bình trên các mô hình \emph{default}. Vì vậy ở Chương 5, hệ thống mở rộng đối chứng thêm hiệu chỉnh \textbf{5-Fold OOF Calibration} trên toàn bộ tập Train (giữ \texttt{ensemble=False}) kết hợp quét ngưỡng chi phí $t^*$ trên Validation trước khi chốt mô hình vô địch.

@@ -1,0 +1,10 @@
+% AUTO-GENERATED TABLE FROM reports/report_context.json
+\begin{tabular}{lrrrrl}
+\toprule
+\textbf{Tập dữ liệu} & \textbf{Số đơn} & \textbf{Tỷ trọng} & \textbf{Đơn trễ} & \textbf{Tỷ lệ trễ} & \textbf{Vai trò} \\
+\midrule
+Huấn luyện (Train) & 67.502 & 69,97\% & 5.286 & 7,83\% & 5-Fold TimeSeriesSplit CV, fit mô hình \& OOF Calibration \\
+Xác thực (Val) & 14.405 & 14,93\% & 628 & 4,36\% & Chọn Champion \& quét ngưỡng chi phí $t^*$ \\
+Kiểm thử (Test) & 14.563 & 15,10\% & 620 & 4,26\% & Khóa kín hoàn toàn; mở đúng 1 lần ở Phase 6 \\
+\bottomrule
+\end{tabular}
