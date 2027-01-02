@@ -1,0 +1,29 @@
+# Core Data & Scientific Computing
+numpy>=1.26.0
+pandas>=2.2.0
+scipy>=1.12.0
+pyarrow>=15.0.0
+pyyaml>=6.0.1
+joblib>=1.3.2
+
+# Machine Learning & Imbalanced Learning
+scikit-learn>=1.4.0
+imbalanced-learn>=0.12.0
+optuna>=3.6.0
+
+# Deep Learning (MLP Classifier)
+torch>=2.2.0
+
+# Explainability & Visualization
+shap>=0.45.0
+matplotlib>=3.8.0
+seaborn>=0.13.0
+
+# Offline Demo & Reporting
+streamlit>=1.32.0
+markdown>=3.6
+
+# Notebooks & Testing
+jupyter>=1.0.0
+ipykernel>=6.29.0
+pytest>=8.0.0

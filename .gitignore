@@ -1,0 +1,45 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Raw & large intermediate/processed datasets (reproducible via pipeline)
+#data/raw/*.csv
+#data/raw/*.zip
+data/interim/*.parquet
+data/interim/*.csv
+data/processed/train.parquet
+data/processed/val.parquet
+data/processed/test.parquet
+
+# Keep small deliverable data files tracked in Git
+!data/raw/README_DATA.md
+!data/processed/sample_1000.csv
+!data/processed/seller_latest_stats.parquet
+
+# Large model artifacts (keep metadata, histories, and compressed champion)
+models/*.pkl
+models/*.pt
+models/*.pth
+models/*.joblib
+!models/champion_calibrated_pipeline.joblib
+!models/training_metadata.json
+!models/mlp_training_history.csv
+!models/mlp_training_history.json
+
+# Runtime logs & temporary files
+logs/*.log
+progress_results/*.json
+*.tmp
