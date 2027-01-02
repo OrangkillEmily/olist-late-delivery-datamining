@@ -1,6 +1,6 @@
 # Phase 1: Tích hợp 8 bảng dữ liệu và chặn rò rỉ tầng 1
 
-Chạy: `python -m src.data_integration`, kiểm thử: `pytest tests/test_integration_leakage.py -v`.
+Chạy: `python -m src.data_integration`, kiểm thử: `pytest tests/test_phase1_integration_leakage.py -v`.
 
 ## Thời điểm dự đoán ($T_0$)
 - $T_0 =$ `order_approved_at` (thời điểm duyệt thanh toán).

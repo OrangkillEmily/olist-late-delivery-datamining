@@ -1,6 +1,6 @@
 # Phase 3a: Kỹ thuật đặc trưng và khử Right-Censoring
 
-Chạy: `python -m src.features` (sau Phase 1 và 2). Kiểm thử: `pytest tests/test_features_right_censoring.py -v`.
+Chạy: `python -m src.features` (sau Phase 1 và 2). Kiểm thử: `pytest tests/test_phase3_features_right_censoring.py -v`.
 
 ## 5 nhóm đặc trưng (`FEATURES` trong `src/features.py`)
 1. **Không gian (8 biến):** `distance_km`, `distance_missing`, `is_same_state`, `is_same_city` (chuẩn hóa bỏ dấu tiếng Bồ Đào Nha), `seller_region`, `customer_region` (5 vùng vĩ mô Brazil), `seller_state`, `customer_state`.
