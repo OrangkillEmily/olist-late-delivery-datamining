@@ -12,6 +12,22 @@ from typing import Any, Dict, Optional
 from src.utils import ensure_dir
 
 
+class _TqdmSafeStreamHandler(logging.StreamHandler):
+    """Console log handler that writes via tqdm.write() so active progress bars stay unbroken."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            msg = self.format(record)
+            try:
+                from tqdm.auto import tqdm
+
+                tqdm.write(msg)
+            except ImportError:
+                super().emit(record)
+        except Exception:
+            self.handleError(record)
+
+
 def generate_run_id() -> str:
     """Generate a unique timestamped Run_ID.
 
@@ -68,7 +84,7 @@ class RunTracker:
             fmt = logging.Formatter("%(asctime)s | %(levelname)s | %(message)s", "%Y-%m-%d %H:%M:%S")
             fh = logging.FileHandler(self.log_file, encoding="utf-8")
             fh.setFormatter(fmt)
-            sh = logging.StreamHandler()
+            sh = _TqdmSafeStreamHandler()
             sh.setFormatter(fmt)
             logger.addHandler(fh)
             logger.addHandler(sh)

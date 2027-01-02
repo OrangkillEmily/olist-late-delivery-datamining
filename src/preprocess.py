@@ -48,9 +48,9 @@ class DomainCleaner(BaseEstimator, TransformerMixin):
         binary_cols: Sequence[str],
         top_categories: int = 20,
     ) -> None:
-        self.numeric_cols = list(numeric_cols)
-        self.categorical_cols = list(categorical_cols)
-        self.binary_cols = list(binary_cols)
+        self.numeric_cols = numeric_cols
+        self.categorical_cols = categorical_cols
+        self.binary_cols = binary_cols
         self.top_categories = top_categories
 
     def fit(self, X: pd.DataFrame, y: Any = None) -> "DomainCleaner":
