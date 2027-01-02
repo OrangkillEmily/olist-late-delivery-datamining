@@ -1,0 +1,4 @@
+ratio_label,fn_cost,fp_cost,bayes_threshold,optimal_threshold,threshold_gap_vs_bayes,cost_at_optimal_t,cost_at_bayes_t,cost_at_default_05,no_intervention_cost,saving_vs_default_05_pct,saving_vs_no_action_pct,precision_at_t_star,recall_at_t_star,f1_at_t_star,positive_rate_at_t_star,tp_at_t_star,fp_at_t_star,tn_at_t_star,fn_at_t_star,champion_id,run_id
+3:1,3.0,1.0,0.25,0.31,0.06,1874.0,1928.0,1884.0,1884.0,0.53,0.53,0.276596,0.041401,0.072022,0.006526,26,68,13709,602,mlp__default__oof_5fold_sigmoid,20270102_141934_c6d62d
+5:1,5.0,1.0,0.166667,0.21,0.043333,2999.0,3291.0,3140.0,3140.0,4.49,4.49,0.196451,0.246815,0.218772,0.054773,155,634,13143,473,mlp__default__oof_5fold_sigmoid,20270102_141934_c6d62d
+10:1,10.0,1.0,0.090909,0.14,0.049091,5162.0,5978.0,6280.0,6280.0,17.8,17.8,0.134418,0.5,0.211876,0.162166,314,2022,11755,314,mlp__default__oof_5fold_sigmoid,20270102_141934_c6d62d

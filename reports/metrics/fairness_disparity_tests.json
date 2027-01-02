@@ -1,0 +1,18 @@
+{
+  "remote_group": "Remote (North & Northeast)",
+  "core_group": "Core_Hubs (SP, RJ)",
+  "remote_fnr": 0.40625,
+  "core_fnr": 0.871397,
+  "delta_fnr_remote_minus_core": -0.465147,
+  "fnr_z_stat": -8.9419,
+  "fnr_p_value": 0.0,
+  "remote_fpr": 0.323077,
+  "core_fpr": 0.034357,
+  "delta_fpr_remote_minus_core": 0.28872,
+  "fpr_z_stat": 37.4339,
+  "fpr_p_value": 0.0,
+  "remote_recall": 0.59375,
+  "core_recall": 0.128603,
+  "delta_recall_remote_minus_core": 0.465147,
+  "run_id": "20270102_145251_309f6d"
+}

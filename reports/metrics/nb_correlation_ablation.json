@@ -1,0 +1,23 @@
+{
+  "var_smoothing": 1e-09,
+  "pos_weight": 5.0,
+  "dropped_correlated_cols": [
+    "total_freight",
+    "freight_per_km",
+    "km_per_promised_day"
+  ],
+  "train_spearman_correlations": {
+    "spearman_distance_km__vs__total_freight": 0.5844,
+    "spearman_distance_km__vs__km_per_promised_day": 0.9641,
+    "spearman_total_freight__vs__freight_per_km": -0.232,
+    "spearman_total_price__vs__total_freight": 0.4799
+  },
+  "full_n_features": 64,
+  "full_val_pr_auc": 0.077896,
+  "full_val_roc_auc": 0.653077,
+  "reduced_n_features": 61,
+  "reduced_val_pr_auc": 0.074559,
+  "reduced_val_roc_auc": 0.644105,
+  "delta_val_pr_auc": -0.003337,
+  "run_id": "20270102_123730_0a60a3"
+}

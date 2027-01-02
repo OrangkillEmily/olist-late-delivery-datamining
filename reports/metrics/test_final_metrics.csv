@@ -1,0 +1,6 @@
+model_key,model_label,threshold_used,test_pr_auc,test_roc_auc,test_precision,test_recall,test_f1,test_tp,test_fp,test_tn,test_fn,test_total_cost,test_cost_at_default_05,test_avg_cost_per_order,test_brier_score,test_ece_10bins,run_id
+champion,Champion: mlp__default__oof_5fold_sigmoid,0.21,0.073845,0.656556,0.090696,0.187097,0.12217,116,1163,12780,504,3683.0,3100.0,0.252901,0.045248,0.047177,20270102_141934_c6d62d
+baseline0_rule,Baseline 0: Rule-Based (t=0.5),0.5,0.064555,0.664646,0.069722,0.809677,0.128389,502,6698,7245,118,7288.0,7288.0,0.500446,0.468035,0.468035,20270102_141934_c6d62d
+baseline1_raw_cart,Baseline 1: Raw CART Unpruned (t=0.5),0.5,0.049154,0.547352,0.072572,0.219355,0.109062,136,1738,12205,484,4158.0,4158.0,0.285518,0.152578,0.152578,20270102_141934_c6d62d
+interpretable_logistic_regression,Best Interpretable: logistic_regression__default__oof_5fold_isotonic,0.26,0.062165,0.613503,0.074114,0.219355,0.110794,136,1699,12244,484,4119.0,3120.0,0.28284,0.057169,0.091693,20270102_141934_c6d62d
+runner_up_random_forest,Runner-Up: random_forest__cost_weighted__uncalibrated,0.4,0.057389,0.610643,0.060429,0.1,0.075334,62,964,12979,558,3754.0,3321.0,0.257777,0.084227,0.190871,20270102_141934_c6d62d

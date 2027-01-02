@@ -1,0 +1,33 @@
+run_id,timestamp,stage,model_name,imbalance_strategy,split,pr_auc,roc_auc,f1_late,threshold,total_cost_5_1,notes
+20270102_105427_891015,2027-01-02T10:54:33,phase4_baselines,rule_baseline,default,train,0.085013,0.534584,0.14799,0.5,31063.0,IF (km_per_promised_day > 49.02 [P90]) OR (promised_days < 15.00 [P10]) THEN is_late=1 ELSE 0
+20270102_105427_891015,2027-01-02T10:54:33,phase4_baselines,rule_baseline,default,val,0.062469,0.61503,0.143955,0.5,4730.0,IF (km_per_promised_day > 49.02 [P90]) OR (promised_days < 15.00 [P10]) THEN is_late=1 ELSE 0
+20270102_105427_891015,2027-01-02T10:54:33,phase4_baselines,decision_tree_raw,default,train,1.0,1.0,1.0,0.5,0.0,"depth=37, leaves=5315"
+20270102_105427_891015,2027-01-02T10:54:33,phase4_baselines,decision_tree_raw,default,val,0.045602,0.517431,0.080381,0.5,3947.0,"depth=37, leaves=5315"
+20270102_115223_a5d16e,2027-01-02T11:52:29,phase4_baselines,rule_baseline,default,train,0.085013,0.534584,0.14799,0.5,31063.0,IF (km_per_promised_day > 49.02 [P90]) OR (promised_days < 15.00 [P10]) THEN is_late=1 ELSE 0
+20270102_115223_a5d16e,2027-01-02T11:52:29,phase4_baselines,rule_baseline,default,val,0.062469,0.61503,0.143955,0.5,4730.0,IF (km_per_promised_day > 49.02 [P90]) OR (promised_days < 15.00 [P10]) THEN is_late=1 ELSE 0
+20270102_115223_a5d16e,2027-01-02T11:52:29,phase4_baselines,decision_tree_raw,default,train,1.0,1.0,1.0,0.5,0.0,"depth=37, leaves=5315"
+20270102_115223_a5d16e,2027-01-02T11:52:29,phase4_baselines,decision_tree_raw,default,val,0.045602,0.517431,0.080381,0.5,3947.0,"depth=37, leaves=5315"
+20270102_123708_cc1cf5,2027-01-02T12:37:15,phase4_baselines,rule_baseline,default,train,0.085013,0.534584,0.14799,0.5,31063.0,IF (km_per_promised_day > 49.02 [P90]) OR (promised_days < 15.00 [P10]) THEN is_late=1 ELSE 0
+20270102_123708_cc1cf5,2027-01-02T12:37:15,phase4_baselines,rule_baseline,default,val,0.062469,0.61503,0.143955,0.5,4730.0,IF (km_per_promised_day > 49.02 [P90]) OR (promised_days < 15.00 [P10]) THEN is_late=1 ELSE 0
+20270102_123708_cc1cf5,2027-01-02T12:37:15,phase4_baselines,decision_tree_raw,default,train,1.0,1.0,1.0,0.5,0.0,"depth=37, leaves=5315"
+20270102_123708_cc1cf5,2027-01-02T12:37:15,phase4_baselines,decision_tree_raw,default,val,0.045602,0.517431,0.080381,0.5,3947.0,"depth=37, leaves=5315"
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,decision_tree,default,val,0.082686,0.677037,0.0,0.5,3140.0,cv_pr=0.1218±0.0705; brier=0.0430
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,decision_tree,cost_weighted,val,0.084976,0.666909,0.084449,0.5,3237.0,cv_pr=0.1241±0.0731; brier=0.0657
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,decision_tree,smotenc,val,0.0867,0.640703,0.184765,0.5,3062.0,cv_pr=0.1064±0.0761; brier=0.1062
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,naive_bayes,default,val,0.096512,0.679053,0.148478,0.5,4753.0,cv_pr=0.1358±0.0775; brier=0.1563
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,naive_bayes,cost_weighted,val,0.096512,0.679053,0.119219,0.5,7512.0,cv_pr=0.1358±0.0775; brier=0.3372
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,naive_bayes,smotenc,val,0.096029,0.680599,0.099768,0.5,9760.0,cv_pr=0.1427±0.0855; brier=0.5008
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,logistic_regression,default,val,0.146282,0.772074,0.009464,0.5,3128.0,cv_pr=0.1606±0.0778; brier=0.0425
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,logistic_regression,cost_weighted,val,0.141049,0.767506,0.222468,0.5,3415.0,cv_pr=0.1596±0.0760; brier=0.1218
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,logistic_regression,smotenc,val,0.124339,0.746912,0.15183,0.5,5711.0,cv_pr=0.1524±0.0791; brier=0.2218
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,mlp,default,val,0.139339,0.768981,0.0,0.5,3140.0,cv_pr=0.1282±0.0600; brier=0.0414
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,mlp,cost_weighted,val,0.134269,0.768442,0.232731,0.5,3163.0,cv_pr=0.1296±0.0677; brier=0.0986
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,mlp,smotenc,val,0.104399,0.71745,0.171402,0.5,3538.0,cv_pr=0.1298±0.0784; brier=0.0897
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,random_forest,default,val,0.129181,0.736116,0.0,0.5,3140.0,cv_pr=0.1519±0.0863; brier=0.0406
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,random_forest,cost_weighted,val,0.130145,0.751903,0.098401,0.5,3085.0,cv_pr=0.1559±0.0915; brier=0.0678
+20270102_123730_0a60a3,2027-01-02T13:38:49,phase5_modeling,random_forest,smotenc,val,0.109018,0.728335,0.172549,0.5,3127.0,cv_pr=0.1400±0.0861; brier=0.1010
+20270102_134708_f54d46,2027-01-02T13:47:15,phase4_baselines,rule_baseline,default,train,0.085013,0.534584,0.14799,0.5,31063.0,IF (km_per_promised_day > 49.02 [P90]) OR (promised_days < 15.00 [P10]) THEN is_late=1 ELSE 0
+20270102_134708_f54d46,2027-01-02T13:47:15,phase4_baselines,rule_baseline,default,val,0.062469,0.61503,0.143955,0.5,4730.0,IF (km_per_promised_day > 49.02 [P90]) OR (promised_days < 15.00 [P10]) THEN is_late=1 ELSE 0
+20270102_134708_f54d46,2027-01-02T13:47:15,phase4_baselines,decision_tree_raw,default,train,1.0,1.0,1.0,0.5,0.0,"depth=37, leaves=5315"
+20270102_134708_f54d46,2027-01-02T13:47:15,phase4_baselines,decision_tree_raw,default,val,0.045602,0.517431,0.080381,0.5,3947.0,"depth=37, leaves=5315"
+20270102_141934_c6d62d,2027-01-02T14:28:59,phase6_test_final,mlp__default__oof_5fold_sigmoid,default,test,0.073845,0.656556,0.12217,0.21,3683.0,red_vs_rule=49.46%; red_vs_cart=11.42%

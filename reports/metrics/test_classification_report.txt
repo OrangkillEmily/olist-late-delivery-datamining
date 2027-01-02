@@ -1,0 +1,12 @@
+Champion: mlp__default__oof_5fold_sigmoid | Threshold t*=0.21 | Run_ID: 20270102_141934_c6d62d
+========================================================================
+              precision    recall  f1-score   support
+
+ On-time (0)     0.9621    0.9166    0.9388     13943
+    Late (1)     0.0907    0.1871    0.1222       620
+
+    accuracy                         0.8855     14563
+   macro avg     0.5264    0.5518    0.5305     14563
+weighted avg     0.9250    0.8855    0.9040     14563
+
+F2-Score (beta=2.0, Recall-prioritized): 0.1543

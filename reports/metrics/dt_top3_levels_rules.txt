@@ -1,0 +1,22 @@
+|--- customer_state <= 0.375
+|   |--- purchase_month <= -0.658
+|   |   |--- purchase_month <= -1.190
+|   |   |   |--- class: 0
+|   |   |--- purchase_month >  -1.190
+|   |   |   |--- class: 1
+|   |--- purchase_month >  -0.658
+|   |   |--- purchase_month <= 1.205
+|   |   |   |--- class: 0
+|   |   |--- purchase_month >  1.205
+|   |   |   |--- class: 0
+|--- customer_state >  0.375
+|   |--- promised_days <= -0.281
+|   |   |--- km_per_promised_day <= -0.693
+|   |   |   |--- class: 0
+|   |   |--- km_per_promised_day >  -0.693
+|   |   |   |--- class: 0
+|   |--- promised_days >  -0.281
+|   |   |--- total_price <= 2.076
+|   |   |   |--- class: 0
+|   |   |--- total_price >  2.076
+|   |   |   |--- class: 0
